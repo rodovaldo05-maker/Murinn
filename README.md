@@ -1,11 +1,11 @@
 # MURIM
 
 RPG de cultivo Murim em voxel 3D: terceira pessoa, combate em tempo real, HTML/JavaScript empacotado para Android.
-Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.3.0**, com um personagem jogável numa arena.
+Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.4.0**, com um personagem jogável numa arena.
 
 ## Instalar no celular
 
-1. Baixe `builds/murim-0.3.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
+1. Baixe `builds/murim-0.4.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
 2. Abra o arquivo e permita "instalar apps de fontes desconhecidas" quando o Android pedir.
 3. O jogo abre em paisagem e em tela cheia. Funciona offline.
 
@@ -18,7 +18,7 @@ O APK é de **depuração** (assinado com chave de teste), adequado para testar 
 | Movimento | Joystick à esquerda. Botão de corrida ao lado gasta fôlego (barras amarelas). Arraste em área livre da tela para girar a câmera. |
 | Física | Rampa de madeira até a plataforma a oeste (sobe), rampa de pedra íngreme (não sobe), escada a nordeste, pulo. |
 | Combate | Combo de 3 golpes (botão grande), defesa frontal (escudo azul; consome fôlego), esquiva com invencibilidade (roxo), travar alvo (mira). |
-| Técnicas | Barra inferior: Corte de Qi, Palma Flamejante (queimadura), Lanças de Gelo (lentidão), Vórtice Sombrio (puxa), Lótus (cura), Passo do Vazio (voo saltando entre plataformas: joystick salta, Pular sobe, Defender desce, a técnica de novo pisa e cai com impacto). Custam Qi e têm recarga. |
+| Técnicas | Barra inferior: Corte de Qi, Palma Flamejante (queimadura), Lanças de Gelo (lentidão), Vórtice Sombrio (puxa), Lótus (cura), Passo do Vazio (voo pisando no vazio, sem nada embaixo: joystick salta, Pular sobe, Defender desce, a técnica de novo pisa e cai com impacto). Custam Qi e têm recarga. |
 | Corpos | Configurações → biotipo, traje, pele e Laboratório de Corpos. Sem arma equipada o personagem luta com os golpes do monge. |
 | Inimigos | 3 bandidos a leste (piscam em vermelho antes de golpear) e o chefe Lâmina Rubra a sudoeste (golpe sísmico com aviso no chão; mais rápido abaixo de 50% de vida). |
 | Cultivo | Bonecos de treino, combate e meditação (botão de lótus à direita; mais forte perto do pagode) dão progresso com retornos decrescentes. 9 estágios → perfeição → Ruptura no painel Cultivo. |

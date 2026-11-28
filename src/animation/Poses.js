@@ -1,121 +1,286 @@
 // Poses procedurais: rotações euler [x, y, z] por articulação. X positivo leva o membro para trás.
-// Aplicadas aos corpos NEXUS pelo NexusRig (src/render/NexusRig.js).
+// Aplicadas aos corpos NEXUS pelo NexusRig (src/render/NexusRig.js). Convenções:
+//   ua/fa/th negativos = para a frente · sh positivo = dobra o joelho · chest x positivo = inclina à frente
+//   drop = descida do quadril em metros · punho 0 aberto, 1 fechado.
 
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const ease = {
+  inOut: (x) => { const t = clamp01(x); return t * t * (3 - 2 * t); },
+  out: (x) => { const t = clamp01(x); return 1 - (1 - t) ** 3; },
+  in: (x) => { const t = clamp01(x); return t * t * t; },
+  // Passa um pouco do alvo e volta: dá peso ao impacto.
+  back: (x) => { const t = clamp01(x); const c = 1.6; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; },
+};
+const mix = (a, b, t) => a.map((v, i) => v + ((b[i] ?? 0) - v) * t);
 
-export function poseIdle(t) {
-  const b = Math.sin(t * 2) * 0.03;
-  return {
-    chest: [b, 0, 0], head: [-b, 0, 0],
-    uaL: [0.1, 0, 0.18], faL: [-0.35, 0, 0], uaR: [-0.25, 0, -0.18], faR: [-0.9, 0, 0],
-    thL: [0, 0, 0.04], thR: [0, 0, -0.04], shL: [0.05, 0, 0], shR: [0.05, 0, 0],
-  };
+/** Mistura duas poses (todas as chaves), t 0..1. */
+export function blendPose(a, b, t) {
+  const out = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const va = a[k];
+    const vb = b[k];
+    if (Array.isArray(va) || Array.isArray(vb)) out[k] = mix(va ?? [0, 0, 0], vb ?? [0, 0, 0], t);
+    else out[k] = (va ?? 0) + ((vb ?? 0) - (va ?? 0)) * t;
+  }
+  return out;
 }
 
-export function poseRun(phase, intensity = 1) {
+// ---------------------------------------------------------------- Parado
+
+/** Parado: respiração, troca lenta de peso entre as pernas e olhar que varre o entorno. */
+export function poseIdle(t, armado = true) {
+  const breath = Math.sin(t * 1.9);
+  const shift = Math.sin(t * 0.55); // troca de peso
+  const look = Math.sin(t * 0.37) * 0.25;
+  const base = {
+    pelvis: [0, 0.05, shift * 0.035],
+    spine: [0.02 + breath * 0.012, -0.04, -shift * 0.03],
+    chest: [breath * 0.025, -0.06, -shift * 0.02],
+    neck: [-breath * 0.01, look * 0.4, 0],
+    head: [-0.04, look * 0.6, shift * 0.02],
+    thL: [-0.08, 0.05, 0.06 - shift * 0.035], shL: [0.12 + Math.max(0, shift) * 0.08, 0, 0],
+    thR: [0.06, -0.05, -0.06 - shift * 0.035], shR: [0.1 + Math.max(0, -shift) * 0.08, 0, 0],
+    drop: -0.025 - Math.abs(shift) * 0.01 + breath * 0.004,
+  };
+  if (armado) {
+    // Guarda baixa: espada à frente do quadril, mão livre relaxada.
+    Object.assign(base, {
+      uaR: [-0.32 + breath * 0.02, 0.15, -0.22], faR: [-0.95, 0, 0], haR: [0, 0, -0.1],
+      uaL: [0.05 + breath * 0.015, 0, 0.16], faL: [-0.35, 0, 0], punhoL: 0.45,
+    });
+  } else {
+    Object.assign(base, {
+      uaR: [0.04, 0, -0.14 - breath * 0.01], faR: [-0.3, 0, 0], uaL: [0.04, 0, 0.14 + breath * 0.01], faL: [-0.3, 0, 0],
+      punhoL: 0.4, punhoR: 0.4,
+    });
+  }
+  return base;
+}
+
+// ---------------------------------------------------------------- Locomoção
+
+/**
+ * Ciclo de caminhada/corrida. phase em radianos (avança com a distância percorrida);
+ * k = 0 andando devagar … 1 correndo. A perna que balança dobra o joelho; a de apoio estende.
+ */
+export function poseRun(phase, k = 1, armado = false) {
+  k = clamp01(k);
   const s = Math.sin(phase);
   const c = Math.cos(phase);
-  const a = 0.85 * intensity;
+  const thighAmp = 0.45 + 0.5 * k;
+  const kneeSwing = 0.75 + 1.05 * k;
+  const armAmp = 0.35 + 0.55 * k;
+  const elbow = -0.35 - 0.95 * k;
+  const lean = 0.06 + 0.28 * k;
+  // Joelho: dobra no balanço (perna indo à frente) e flexiona levemente no apoio.
+  const kneeL = 0.1 + Math.max(0, c) * kneeSwing + Math.max(0, -c) * 0.12 * k;
+  const kneeR = 0.1 + Math.max(0, -c) * kneeSwing + Math.max(0, c) * 0.12 * k;
+  // Extensão do quadril maior no impulso (perna atrás) durante a corrida.
+  const thL = -s * thighAmp + (s < 0 ? -s * 0.15 * k : 0);
+  const thR = s * thighAmp + (s > 0 ? s * 0.15 * k : 0);
+  const bob = 0.02 + 0.045 * k;
+  const p = {
+    pelvis: [0, s * (0.12 + 0.06 * k), 0],
+    spine: [lean * 0.5, -s * 0.1, 0],
+    chest: [lean * 0.5, -s * (0.16 + 0.08 * k), 0],
+    neck: [-lean * 0.3, s * 0.06, 0],
+    head: [-lean * 0.3, s * 0.08, 0],
+    thL: [thL, 0, 0.03], shL: [kneeL, 0, 0],
+    thR: [thR, 0, -0.03], shR: [kneeR, 0, 0],
+    uaL: [s * armAmp, 0, 0.1 + 0.05 * k], faL: [elbow, 0, 0],
+    uaR: [-s * armAmp, 0, -0.1 - 0.05 * k], faR: [elbow, 0, 0],
+    drop: -Math.abs(s) * bob - 0.02 - 0.05 * k,
+    punhoL: 0.55 + 0.3 * k, punhoR: 0.55 + 0.3 * k,
+  };
+  if (armado) {
+    // A espada vai baixa e para trás; o braço armado balança menos.
+    p.uaR = [-s * armAmp * 0.3 - 0.05 + 0.15 * k, 0.1, -0.22];
+    p.faR = [-1.05 - 0.25 * k, 0, 0]; // antebraço dobrado: a ponta da lâmina não toca o chão
+    p.punhoR = 1;
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------- Salto e pouso
+
+/** Impulso do salto (k: 0 → 1 nos primeiros instantes). */
+export function poseJumpStart(k) {
+  const e = ease.out(k);
   return {
-    pelvis: [0, s * 0.12, 0], chest: [-0.18 * intensity, -s * 0.18, 0], head: [0.1, s * 0.12, 0],
-    uaL: [s * a, 0, 0.12], faL: [-0.7, 0, 0], uaR: [-s * a * 0.6 - 0.2, 0, -0.12], faR: [-1.0, 0, 0],
-    thL: [-s * a, 0, 0], shL: [Math.max(0, c) * 1.2 * intensity, 0, 0],
-    thR: [s * a, 0, 0], shR: [Math.max(0, -c) * 1.2 * intensity, 0, 0],
-    drop: -Math.abs(c) * 0.05 * intensity,
+    chest: [0.2 - e * 0.35, 0, 0], head: [-0.1, 0, 0],
+    thL: [-0.5 + e * 0.35, 0, 0.06], shL: [0.9 - e * 0.8, 0, 0], thR: [-0.2 + e * 0.6, 0, -0.06], shR: [0.6 - e * 0.4, 0, 0],
+    uaL: [0.6 - e * 1.6, 0, 0.25], uaR: [0.6 - e * 1.6, 0, -0.25], faL: [-0.5, 0, 0], faR: [-0.5, 0, 0],
+    drop: -0.2 + e * 0.2,
   };
 }
 
+/** No ar: subindo recolhe as pernas; caindo estende e abre os braços para equilibrar. */
 export function poseAir(vy) {
-  const k = vy > 0 ? 1 : 0.6;
+  const up = clamp01(vy / 8);
+  const down = clamp01(-vy / 10);
   return {
-    chest: [-0.1, 0, 0], uaL: [-0.4 * k, 0, 0.9], faL: [-0.5, 0, 0], uaR: [-0.6, 0, -0.7], faR: [-0.9, 0, 0],
-    thL: [-1.0 * k, 0, 0.1], shL: [1.4 * k, 0, 0], thR: [-0.3, 0, -0.1], shR: [0.6, 0, 0],
+    chest: [0.12 * up - 0.05 * down, 0, 0], head: [-0.1 * up + 0.08 * down, 0, 0],
+    thL: [-0.9 * up - 0.35 * down - 0.2, 0, 0.08], shL: [1.3 * up + 0.35 * down + 0.2, 0, 0],
+    thR: [-0.2 * up + 0.15 * down, 0, -0.08], shR: [0.9 * up + 0.3 * down + 0.15, 0, 0],
+    uaL: [-0.5 * up - 0.2 * down, 0, 0.45 + 0.5 * down], faL: [-0.6, 0, 0],
+    uaR: [-0.6 * up - 0.2 * down, 0, -0.45 - 0.5 * down], faR: [-0.7, 0, 0],
+    punhoL: 0.5, punhoR: 0.6,
   };
 }
 
-export function poseDefend() {
+/** Pouso amortecido: k vai de 1 (impacto) a 0 (recuperado). */
+export function poseLand(k, forca = 1) {
+  const e = ease.inOut(k) * forca;
   return {
-    chest: [0.05, 0.4, 0], head: [0, -0.35, 0],
-    uaR: [-1.3, 0.9, -0.2], faR: [-0.6, 0, 0], uaL: [-1.2, -0.5, 0.4], faL: [-1.4, 0, 0],
-    thL: [-0.35, 0, 0.1], shL: [0.5, 0, 0], thR: [0.25, 0, -0.1], shR: [0.35, 0, 0], drop: -0.1,
+    chest: [0.35 * e, 0, 0], head: [-0.2 * e, 0, 0],
+    thL: [-0.75 * e, 0, 0.08], shL: [1.35 * e, 0, 0], thR: [-0.55 * e, 0, -0.08], shR: [1.15 * e, 0, 0],
+    uaL: [-0.3 * e, 0, 0.35 * e + 0.1], uaR: [-0.3 * e, 0, -0.35 * e - 0.1], faL: [-0.6, 0, 0], faR: [-0.6, 0, 0],
+    drop: -0.3 * e,
   };
 }
 
+// ---------------------------------------------------------------- Defesa, esquiva, meditação
+
+export function poseDefend(t = 0) {
+  const b = Math.sin(t * 3) * 0.01;
+  return {
+    pelvis: [0, 0.25, 0], spine: [0.08, 0.15, 0], chest: [0.08, 0.2, 0], head: [-0.05, -0.35, 0],
+    uaR: [-1.25, 0.85, -0.25], faR: [-0.55, 0, 0], haR: [0, 0, -0.3],
+    uaL: [-1.1, -0.45, 0.45], faL: [-1.45, 0, 0], punhoL: 0.9,
+    thL: [-0.45, 0, 0.12], shL: [0.6, 0, 0], thR: [0.3, 0, -0.12], shR: [0.45, 0, 0], drop: -0.13 + b,
+  };
+}
+
+/** Esquiva: mergulho baixo com passada longa; t em segundos dentro da esquiva (0,32 s). */
 export function poseDash(t) {
+  const k = clamp01(t / 0.32);
+  const dive = Math.sin(k * Math.PI);
   return {
-    chest: [-0.6, 0, 0], head: [0.4, 0, 0],
-    uaL: [0.9, 0, 0.4], faL: [-0.4, 0, 0], uaR: [0.9, 0, -0.4], faR: [-0.4, 0, 0],
-    thL: [-0.9, 0, 0], shL: [1.2, 0, 0], thR: [0.6, 0, 0], shR: [0.6, 0, 0], drop: -0.2 + 0 * t,
+    spine: [0.35 * dive, 0, 0], chest: [0.3 * dive, 0, 0], head: [-0.35 * dive, 0, 0],
+    uaL: [0.9 * dive, 0, 0.35], faL: [-0.5, 0, 0], uaR: [0.7 * dive, 0, -0.35], faR: [-0.6, 0, 0],
+    thL: [-1.0 * dive, 0, 0.05], shL: [1.1 * dive, 0, 0], thR: [0.7 * dive, 0, -0.05], shR: [0.5 + 0.4 * dive, 0, 0],
+    drop: -0.28 * dive,
   };
 }
 
 export function poseMeditate(t) {
-  const b = Math.sin(t * 1.4) * 0.03;
+  const breath = Math.sin(t * 1.2);
   return {
-    chest: [b, 0, 0], head: [0.1, 0, 0],
-    uaL: [-0.5, 0, 0.35], faL: [-1.2, 0.6, 0], uaR: [-0.5, 0, -0.35], faR: [-1.2, -0.6, 0],
-    thL: [-1.5, 0, 0.75], shL: [2.4, 0, 0], thR: [-1.5, 0, -0.75], shR: [2.4, 0, 0], drop: -0.62,
+    spine: [0.03 + breath * 0.02, 0, 0], chest: [-0.03 + breath * 0.03, 0, 0], neck: [0.05, 0, 0], head: [0.08 - breath * 0.02, 0, 0],
+    uaL: [-0.45, 0, 0.32], faL: [-1.25, 0.6, 0], uaR: [-0.45, 0, -0.32], faR: [-1.25, -0.6, 0],
+    thL: [-1.5, 0, 0.75], shL: [2.4, 0, 0], thR: [-1.5, 0, -0.75], shR: [2.4, 0, 0], ftL: [0.2, 0, 0.6], ftR: [0.2, 0, -0.6],
+    drop: -0.62 + 0.03 + breath * 0.012, // levita de leve com a respiração
     punhoL: 0.15, punhoR: 0.15,
   };
 }
 
-export function poseCast(kind, p) {
-  // p: 0..1 do preparo até a liberação
-  if (kind === 'cura') {
-    return { chest: [-0.1, 0, 0], uaL: [-2.6, 0, 0.3], faL: [-0.2, 0, 0], uaR: [-2.6, 0, -0.3], faR: [-0.2, 0, 0], head: [-0.3, 0, 0], punhoL: 0, punhoR: 0 };
+// ---------------------------------------------------------------- Técnicas
+
+/**
+ * Técnicas: p = progresso do preparo (0..1), r = progresso da liberação/recuperação (0..1).
+ * Cada tipo tem gesto próprio.
+ */
+export function poseCast(kind, p, r = 0) {
+  const w = ease.inOut(p);
+  const hit = ease.out(r * 2.5) * (1 - ease.inOut((r - 0.5) * 2) * 0.6);
+  switch (kind) {
+    case 'cura':
+      return {
+        chest: [-0.15 * w, 0, 0], head: [-0.35 * w, 0, 0],
+        uaL: [-2.4 * w, 0, 0.35 + 0.3 * hit], faL: [-0.25, 0, 0], uaR: [-2.4 * w, 0, -0.35 - 0.3 * hit], faR: [-0.25, 0, 0],
+        thL: [-0.1, 0, 0.08], thR: [0.05, 0, -0.08], drop: -0.03, punhoL: 0, punhoR: 0,
+      };
+    case 'leque': // Lanças de Gelo: os dois braços abrem em leque à frente
+      return {
+        chest: [0.1 * hit, 0.4 * w * (1 - hit), 0], head: [0, -0.2 * w, 0],
+        uaR: [-0.5 - 0.9 * hit, 0.4 * w - 0.6 * hit, -0.3 - 0.5 * hit], faR: [-1.2 + 1.1 * hit, 0, 0],
+        uaL: [-0.5 - 0.9 * hit, -0.4 * w + 0.6 * hit, 0.3 + 0.5 * hit], faL: [-1.2 + 1.1 * hit, 0, 0],
+        thL: [-0.4, 0, 0.1], shL: [0.5, 0, 0], thR: [0.3, 0, -0.1], shR: [0.35, 0, 0], drop: -0.1, punhoL: 0, punhoR: 0,
+      };
+    case 'campo': // Vórtice: ergue as mãos acima da cabeça e crava o vórtice à frente
+      return {
+        chest: [-0.2 * w + 0.4 * hit, 0, 0], head: [-0.3 * w + 0.2 * hit, 0, 0],
+        uaL: [-2.6 * w + 1.3 * hit, 0, 0.25], uaR: [-2.6 * w + 1.3 * hit, 0, -0.25], faL: [-0.5, 0, 0], faR: [-0.5, 0, 0],
+        thL: [-0.45 * hit, 0, 0.1], shL: [0.7 * hit, 0, 0], thR: [0.35 * hit, 0, -0.1], shR: [0.4 * hit, 0, 0],
+        drop: -0.15 * hit, punhoL: 0.2, punhoR: 0.2,
+      };
+    case 'projetil': // Corte de Qi: o braço armado corta o ar e lança a meia-lua
+      return blendPose(poseStrike('reverso', 'preparo', w), poseStrike('reverso', 'ativo', 1), clamp01(r * 3));
+    default: {
+      const push = Math.max(w * 0.3, hit);
+      return {
+        chest: [0.05, -0.5 + push * 0.8, 0], head: [0, 0.3 - push * 0.6, 0],
+        uaR: [-0.6 - push * 0.9, 0.2, -0.3], faR: [-1.1 + push * 1.0, 0, 0],
+        uaL: [-0.4 - push * 1.0, -0.2, 0.3], faL: [-0.6 + push * 0.5, 0, 0],
+        thL: [-0.4, 0, 0.1], shL: [0.4, 0, 0], thR: [0.3, 0, -0.1], shR: [0.2, 0, 0], drop: -0.08, punhoL: 0,
+      };
+    }
   }
-  const push = Math.min(1, p * 1.4);
+}
+
+// ---------------------------------------------------------------- Golpes de espada
+
+const GUARD = {
+  pelvis: [0, 0.15, 0], spine: [0.04, -0.08, 0], chest: [0.05, -0.12, 0], head: [-0.03, 0.15, 0],
+  uaR: [-0.45, 0.1, -0.25], faR: [-1.0, 0, 0], uaL: [-0.35, 0, 0.35], faL: [-1.2, 0, 0],
+  thL: [-0.35, 0, 0.07], shL: [0.42, 0, 0], thR: [0.25, 0, -0.07], shR: [0.32, 0, 0], drop: -0.07, punhoL: 0.7,
+};
+
+// Quatro chaves por golpe: guarda → antecipação → impacto → acompanhamento.
+const STRIKES = {
+  horizontal: {
+    wind: { ...GUARD, pelvis: [0, 0.35, 0], spine: [0.02, 0.45, 0], chest: [0, 0.55, 0], head: [0, -0.6, 0], uaR: [-1.3, 1.0, -0.9], faR: [-0.75, 0, 0], uaL: [-0.6, -0.3, 0.5], thL: [-0.2, 0, 0.07], shL: [0.35, 0, 0], thR: [0.35, 0, -0.07], drop: -0.1 },
+    hit: { ...GUARD, pelvis: [0, -0.35, 0], spine: [0.08, -0.35, 0], chest: [0.1, -0.45, 0], head: [0, 0.55, 0], uaR: [-1.45, -0.8, -0.15], faR: [-0.08, 0, 0], uaL: [0.35, 0, 0.5], faL: [-0.6, 0, 0], thL: [-0.8, 0, 0.08], shL: [0.75, 0, 0], thR: [0.5, 0, -0.08], shR: [0.22, 0, 0], drop: -0.17 },
+    follow: { ...GUARD, pelvis: [0, -0.45, 0], spine: [0.06, -0.5, 0], chest: [0.06, -0.6, 0], head: [0, 0.6, 0], uaR: [-1.05, -1.3, 0.2], faR: [-0.45, 0, 0], uaL: [0.3, 0, 0.45], thL: [-0.7, 0, 0.08], shL: [0.7, 0, 0], thR: [0.45, 0, -0.08], drop: -0.14 },
+  },
+  reverso: {
+    wind: { ...GUARD, pelvis: [0, -0.35, 0], spine: [0.03, -0.45, 0], chest: [0.02, -0.55, 0], head: [0, 0.55, 0], uaR: [-1.5, -1.0, 0.2], faR: [-1.35, 0, 0], drop: -0.1 },
+    hit: { ...GUARD, pelvis: [0, 0.35, 0], spine: [0.07, 0.4, 0], chest: [0.08, 0.5, 0], head: [0, -0.5, 0], uaR: [-1.4, 1.0, -0.9], faR: [-0.08, 0, 0], uaL: [-0.2, 0, 0.6], thL: [-0.65, 0, 0.08], shL: [0.6, 0, 0], thR: [0.5, 0, -0.08], drop: -0.16 },
+    follow: { ...GUARD, pelvis: [0, 0.45, 0], spine: [0.05, 0.5, 0], chest: [0.05, 0.6, 0], head: [0, -0.55, 0], uaR: [-1.0, 1.3, -1.1], faR: [-0.4, 0, 0], thL: [-0.6, 0, 0.08], shL: [0.55, 0, 0], drop: -0.13 },
+  },
+  estocada: {
+    wind: { ...GUARD, pelvis: [0, 0.3, 0], spine: [-0.02, 0.3, 0], chest: [-0.05, 0.35, 0], uaR: [0.35, 0, -0.3], faR: [-1.85, 0, 0], uaL: [-0.9, 0, 0.3], faL: [-0.4, 0, 0], thL: [-0.25, 0, 0.07], thR: [0.4, 0, -0.07], shR: [0.45, 0, 0], drop: -0.13 },
+    hit: { ...GUARD, pelvis: [0, -0.2, 0], spine: [0.12, -0.15, 0], chest: [0.15, -0.2, 0], head: [-0.15, 0.2, 0], uaR: [-1.6, 0, -0.05], faR: [0, 0, 0], uaL: [0.75, 0, 0.4], faL: [-0.3, 0, 0], thL: [-1.1, 0, 0.07], shL: [1.0, 0, 0], thR: [0.8, 0, -0.07], shR: [0.1, 0, 0], drop: -0.26 },
+    follow: { ...GUARD, pelvis: [0, -0.15, 0], spine: [0.1, -0.1, 0], chest: [0.1, -0.15, 0], uaR: [-1.45, 0, -0.1], faR: [-0.25, 0, 0], uaL: [0.6, 0, 0.4], thL: [-0.95, 0, 0.07], shL: [0.9, 0, 0], thR: [0.7, 0, -0.07], drop: -0.22 },
+  },
+};
+
+/** Golpe de espada: preparo (antecipação), ativo (impacto com leve excesso) e recuperação. */
+export function poseStrike(golpe, phase, p) {
+  const K = STRIKES[golpe] ?? STRIKES.horizontal;
+  if (phase === 'preparo') return blendPose(GUARD, K.wind, ease.inOut(p));
+  if (phase === 'ativo') return blendPose(K.wind, K.hit, ease.back(p));
+  // Recuperação: 35% acompanhando o golpe, depois volta à guarda.
+  if (p < 0.35) return blendPose(K.hit, K.follow, ease.out(p / 0.35));
+  return blendPose(K.follow, GUARD, ease.inOut((p - 0.35) / 0.65));
+}
+
+export { GUARD as poseGuard };
+
+// ---------------------------------------------------------------- Dano e queda
+
+/** Recuo ao ser atingido: k de 0 (impacto) a 1 (recuperado); lado -1/1 inclina para o lado do golpe. */
+export function poseHurt(k = 0, lado = 0) {
+  const e = 1 - ease.out(k);
   return {
-    chest: [0.05, -0.5 + push * 0.8, 0], head: [0, 0.3 - push * 0.6, 0],
-    uaR: [-0.6 - push * 0.9, 0.2, -0.3], faR: [-1.1 + push * 1.0, 0, 0],
-    uaL: [-0.4 - push * 1.0, -0.2, 0.3], faL: [-0.6 + push * 0.5, 0, 0],
-    thL: [-0.4, 0, 0.1], shL: [0.4, 0, 0], thR: [0.3, 0, -0.1], shR: [0.2, 0, 0], drop: -0.08,
-    punhoL: 0, // palma aberta ao liberar o Qi
+    spine: [-0.25 * e, 0, 0.12 * lado * e], chest: [-0.3 * e, 0.15 * lado * e, 0.1 * lado * e], head: [0.35 * e, 0, 0],
+    uaL: [0.5 * e, 0, 0.5 * e + 0.1], uaR: [0.5 * e, 0, -0.5 * e - 0.1], faL: [-0.5, 0, 0], faR: [-0.5, 0, 0],
+    thL: [0.15 * e, 0, 0.06], shL: [0.3 * e, 0, 0], thR: [-0.25 * e, 0, -0.06], shR: [0.35 * e, 0, 0], drop: -0.08 * e,
   };
 }
 
-/** Golpes de espada: interpolação preparo → ativo → recuperação conforme o tipo. */
-export function poseStrike(golpe, phase, p) {
-  const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  const keys = STRIKES[golpe];
-  let from;
-  let to;
-  let t;
-  if (phase === 'preparo') { from = keys.guarda; to = keys.preparo; t = p; } else if (phase === 'ativo') { from = keys.preparo; to = keys.golpe; t = p; } else { from = keys.golpe; to = keys.guarda; t = p * p; }
-  const out = {};
-  for (const k of Object.keys(keys.guarda)) out[k] = lerp(from[k], to[k], t);
-  out.drop = phase === 'ativo' ? -0.12 : -0.06;
-  return out;
-}
-
-const guardaBase = {
-  chest: [0, 0, 0], head: [0, 0, 0], uaR: [-0.3, 0, -0.2], faR: [-0.9, 0, 0], uaL: [-0.2, 0, 0.3], faL: [-0.8, 0, 0],
-  thL: [-0.3, 0, 0.08], shL: [0.35, 0, 0], thR: [0.2, 0, -0.08], shR: [0.25, 0, 0],
-};
-
-const STRIKES = {
-  horizontal: {
-    guarda: guardaBase,
-    preparo: { ...guardaBase, chest: [0, 0.9, 0], head: [0, -0.7, 0], uaR: [-1.4, 1.1, -0.9], faR: [-0.6, 0, 0], uaL: [-0.6, 0, 0.6] },
-    golpe: { ...guardaBase, chest: [0.1, -0.8, 0], head: [0, 0.6, 0], uaR: [-1.5, -0.9, -0.2], faR: [-0.1, 0, 0], uaL: [0.3, 0, 0.5], thL: [-0.6, 0, 0.1], shL: [0.5, 0, 0], thR: [0.5, 0, -0.1] },
-  },
-  reverso: {
-    guarda: guardaBase,
-    preparo: { ...guardaBase, chest: [0, -0.8, 0], head: [0, 0.6, 0], uaR: [-1.5, -1.0, -0.3], faR: [-1.2, 0, 0] },
-    golpe: { ...guardaBase, chest: [0.05, 0.9, 0], head: [0, -0.6, 0], uaR: [-1.4, 1.0, -0.8], faR: [-0.1, 0, 0], thL: [-0.5, 0, 0.1], shL: [0.45, 0, 0] },
-  },
-  estocada: {
-    guarda: guardaBase,
-    preparo: { ...guardaBase, chest: [0.15, 0.5, 0], uaR: [0.4, 0, -0.3], faR: [-1.7, 0, 0], thL: [-0.2, 0, 0.1], thR: [0.4, 0, -0.1] },
-    golpe: { ...guardaBase, chest: [-0.2, -0.3, 0], head: [0.2, 0.2, 0], uaR: [-1.6, 0, -0.1], faR: [0, 0, 0], uaL: [0.6, 0, 0.4], thL: [-1.0, 0, 0.1], shL: [0.9, 0, 0], thR: [0.7, 0, -0.1], shR: [0.1, 0, 0] },
-  },
-};
-
-export function poseHurt() {
-  return { chest: [0.45, 0, 0], head: [0.3, 0, 0], uaL: [0.5, 0, 0.5], uaR: [0.5, 0, -0.5], faL: [-0.4, 0, 0], faR: [-0.4, 0, 0], thL: [0.2, 0, 0], thR: [-0.2, 0, 0] };
-}
-
-export function poseDead() {
-  return { pelvis: [-1.45, 0, 0], chest: [0.1, 0, 0], uaL: [-2.8, 0, 0.3], uaR: [-2.8, 0, -0.3], thL: [0.2, 0, 0.1], thR: [0.1, 0, -0.1], drop: -0.75 };
+/** Queda: os joelhos cedem e o corpo tomba para trás. t em segundos desde a morte. */
+export function poseDead(t = 2) {
+  const buckle = ease.out(t / 0.3);
+  const fall = ease.in((t - 0.2) / 0.5);
+  return {
+    pelvis: [-1.45 * fall, 0, 0.1 * fall], spine: [0.3 * buckle * (1 - fall), 0, 0], chest: [0.25 * buckle * (1 - fall) + 0.1 * fall, 0, 0],
+    head: [0.2 * fall, 0.4 * fall, 0],
+    uaL: [-0.4 * buckle - 2.2 * fall, 0, 0.3 + 0.3 * fall], uaR: [-0.4 * buckle - 2.2 * fall, 0, -0.3 - 0.3 * fall], faL: [-0.4, 0, 0], faR: [-0.6, 0, 0],
+    thL: [-0.6 * buckle * (1 - fall) + 0.2 * fall, 0, 0.12], shL: [1.2 * buckle * (1 - fall) + 0.2 * fall, 0, 0],
+    thR: [-0.4 * buckle * (1 - fall) + 0.1 * fall, 0, -0.12], shR: [1.0 * buckle * (1 - fall) + 0.3 * fall, 0, 0],
+    drop: -0.35 * buckle * (1 - fall) - 0.75 * fall, punhoL: 0.2, punhoR: 0.2,
+  };
 }
 
 // ------------------------------------------------------------------------------------------------

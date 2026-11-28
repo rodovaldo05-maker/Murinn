@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import './lab.css';
 import { NexusRig, OUTFITS, PROFILES, SKINS, preloadNexus } from '../render/NexusRig.js';
-import { attackPulse, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
+import { attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
 import { VoidStep } from '../game/VoidStep.js';
 import * as Save from '../persistence/SaveManager.js';
 
@@ -40,9 +40,13 @@ scene.add(ring);
 const POSES = {
   a: { nome: 'Pose A', f: () => ({ uaL: [0, 0, 0.32], uaR: [0, 0, -0.32] }) },
   t: { nome: 'Pose T', f: () => ({ uaL: [0, 0, 1.57], uaR: [0, 0, -1.57], punhoL: 0, punhoR: 0 }) },
-  parado: { nome: 'Guarda', f: (t) => poseIdle(t) },
-  andar: { nome: 'Andar', f: (t) => poseRun(t * 6, 0.55) },
-  correr: { nome: 'Correr', f: (t) => poseRun(t * 9, 1.1) },
+  parado: { nome: 'Parado', f: (t) => poseIdle(t) },
+  andar: { nome: 'Andar', f: (t) => poseRun(t * 8.5, 0.35, true) },
+  correr: { nome: 'Correr', f: (t) => poseRun(t * 13, 1, true) },
+  salto: { nome: 'Salto e pouso', f: (t) => { const c = t % 1.6; if (c < 0.14) return poseJumpStart(c / 0.14); if (c < 1.0) return poseAir(8.2 - 22 * (c - 0.14)); const k = 1 - (c - 1.0) / 0.3; return k > 0 ? blendPose(poseIdle(t), poseLand(1, 0.9), ease.inOut(k)) : poseIdle(t); } },
+  esquiva: { nome: 'Esquiva', f: (t) => poseDash((t % 0.9) * 0.6) },
+  dano: { nome: 'Dano recebido', f: (t) => poseHurt((t % 1.1) / 0.45, 1) },
+  queda: { nome: 'Queda', f: (t) => poseDead(t % 2.6) },
   golpe: { nome: 'Golpe', f: (t) => { const p = (t * 0.9) % 1; return p < 0.4 ? poseStrike('horizontal', 'preparo', p / 0.4) : p < 0.55 ? poseStrike('horizontal', 'ativo', (p - 0.4) / 0.15) : poseStrike('horizontal', 'recuperacao', (p - 0.55) / 0.45); } },
   defesa: { nome: 'Defesa', f: () => poseDefend() },
   palma: { nome: 'Palma', f: (t) => poseCast('palma', (t * 0.8) % 1) },
@@ -218,7 +222,8 @@ function frame() {
   t += dt;
   if (st.girar) yaw += dt * 0.5;
   if (st.yaw !== undefined) yaw = st.yaw;
-  const pose = POSES[st.pose].f(t);
+  // st.t fixa o instante (capturas de teste); sem ele a pose avança com o relógio.
+  const pose = POSES[st.pose].f(st.t ?? t);
   for (const b of bodies) b.apply(pose, dt, 12);
   const wide = camera.aspect < 1 ? 1.35 : 1;
   const ty = st.foco ?? (st.pose === 'meditar' ? 0.6 : 0.95);

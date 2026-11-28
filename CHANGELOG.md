@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — Animações refeitas e Passo do Vazio sem plataforma
+
+### Alterado
+- **Passo do Vazio:** sem plataforma colorida, cacos ou anéis; o personagem pisa no próprio vazio e nada aparece embaixo dele. O impacto final no chão solta só poeira.
+- **Parado:** respiração, troca lenta de peso entre as pernas, olhar que varre o entorno; guarda baixa com espada ou postura relaxada sem arma (guarda do monge perto de inimigos).
+- **Caminhada e corrida:** mistura contínua conforme a velocidade, joelho que dobra no balanço e flexiona no apoio, impulso do quadril, balanço e torção de quadril e tronco, inclinação na corrida, passadas mais longas ao correr, espada baixa sem tocar o chão.
+- **Golpes de espada:** quatro chaves por golpe (guarda, antecipação, impacto com leve excesso, acompanhamento) com curvas de aceleração, rotação de quadril e tronco e avanço do pé.
+- **Salto e pouso:** impulso agachado, pernas recolhidas subindo e estendidas caindo, braços equilibrando; pouso amortecido proporcional à velocidade da queda.
+- **Técnicas:** gesto próprio por tipo (corte de Qi, leque de gelo, vórtice erguido e cravado, cura com os braços ao céu, palma do monge).
+- **Dano e queda:** recuo que inclina para o lado do golpe; queda em duas etapas (joelhos cedem e o corpo tomba para trás). Valem para inimigos e chefe.
+- **Esquiva e meditação:** mergulho baixo com passada longa; meditação com respiração e leve levitação.
+- Laboratório: novas poses (salto e pouso, esquiva, dano recebido, queda).
+
 ## 0.3.0 — Todos os personagens com corpo NEXUS
 
 ### Alterado

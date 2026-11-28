@@ -118,7 +118,7 @@ export class Enemy extends Actor {
         this.setState('livre');
     }
     this.speedNow = this.physicsMove(dt, vx, vz);
-    this.runPhase += this.speedNow * dt * 2.3;
+    this.runPhase += this.speedNow * dt * 2.6;
   }
 
   startWindup() {
@@ -147,6 +147,9 @@ export class Enemy extends Actor {
 
   onHit(attacker, dano) {
     if (this.state === 'morto') return;
+    let a = Math.atan2(attacker.pos.x - this.pos.x, attacker.pos.z - this.pos.z) - this.yaw;
+    a = Math.atan2(Math.sin(a), Math.cos(a));
+    this.hurtSide = Math.sign(Math.sin(a));
     this.poise -= dano;
     const posturaQuebrada = this.poise <= 0;
     if (posturaQuebrada) this.poise = 30;
@@ -181,16 +184,17 @@ export class Enemy extends Actor {
   animate(dt) {
     let pose;
     switch (this.state) {
-      case 'morto': pose = poseDead(); break;
-      case 'atingido': pose = poseHurt(); break;
+      case 'morto': pose = poseDead(this.respawnT); break;
+      case 'atingido': pose = poseHurt(this.stateT / 0.35, this.hurtSide ?? 0); break;
       case 'preparar':
         pose = poseStrike(this.pattern === 'sismico' ? 'estocada' : 'horizontal', 'preparo', clamp(this.stateT / this.windup, 0, 1));
         break;
       case 'golpe': pose = poseStrike('horizontal', 'ativo', clamp(this.stateT / 0.15, 0, 1)); break;
       case 'recuperar': pose = poseStrike('horizontal', 'recuperacao', clamp(this.stateT / this.def.recuperacao, 0, 1)); break;
       default:
-        pose = (this.speedNow ?? 0) > 0.4 ? poseRun(this.runPhase, Math.min(1, this.speedNow / 4)) : poseIdle(this.animT);
+        pose = (this.speedNow ?? 0) > 0.4 ? poseRun(this.runPhase, clamp((this.speedNow - 1) / 4, 0, 1), true) : poseIdle(this.animT, true);
     }
-    this.rig.apply(pose, dt, this.state === 'golpe' ? 35 : 14);
+    const speed = { golpe: 36, preparar: 20, atingido: 28, morto: 10 }[this.state] ?? 14;
+    this.rig.apply(pose, dt, speed);
   }
 }

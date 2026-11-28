@@ -1,7 +1,6 @@
 // Passo do Vazio — portado do Vorathys (Armadura da Forja Abissal), 50% mais rápido.
-// O cultivador salta em arcos entre plataformas de energia criadas no ar; cada arco termina num
-// apoio real e a plataforma anterior se despedaça. Usar a técnica de novo (ou atacar) pisa a
-// plataforma, quebra-a e cai com impacto em área.
+// O cultivador pisa no próprio vazio: salta em arcos e se apoia no ar, sem nada visível embaixo.
+// Usar a técnica de novo (ou atacar) faz a pisada final e a queda com impacto em área no chão.
 import * as THREE from 'three';
 import { clamp } from '../core/Rng.js';
 
@@ -44,56 +43,13 @@ export class VoidStep {
     this.landRequested = true;
   }
 
+  /** Apoio no ar: só lógico (nada é desenhado embaixo do personagem). */
   platform(pos) {
-    const g = this.game;
-    const group = new THREE.Group();
-    const n = 3;
-    const unit = CFG.platform / n;
-    const mats = [new THREE.MeshBasicMaterial({ color: 0x7a2cff, transparent: true, opacity: 0.85 }), new THREE.MeshBasicMaterial({ color: 0xc0283f, transparent: true, opacity: 0.85 })];
-    const geo = new THREE.BoxGeometry(unit * 0.92, 0.08, unit * 0.92);
-    const tiles = [];
-    for (let x = 0; x < n; x++) {
-      for (let z = 0; z < n; z++) {
-        const m = new THREE.Mesh(geo, mats[(x + z) % 2]);
-        m.position.set((x - 1) * unit, -0.04, (z - 1) * unit);
-        group.add(m);
-        tiles.push(m);
-      }
-    }
-    const rune = new THREE.Mesh(new THREE.RingGeometry(CFG.platform * 0.55, CFG.platform * 0.62, 6), new THREE.MeshBasicMaterial({ color: 0xe0b0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
-    rune.rotation.x = -Math.PI / 2;
-    rune.position.y = 0.01;
-    group.add(rune);
-    group.position.set(pos.x, pos.y, pos.z);
-    group.scale.setScalar(0.2);
-    g.renderer.scene.add(group);
-    g.audio.play('tecnica');
-    return { group, tiles, geo, mats, rune, age: 0, cracks: 0 };
+    return { pos: pos.clone(), age: 0 };
   }
 
-  shatter(p, stomp = false) {
-    if (!p) return;
-    const g = this.game;
-    g.renderer.scene.remove(p.group);
-    for (const tile of p.tiles) {
-      const shard = new THREE.Mesh(p.geo, tile.material);
-      const wp = tile.getWorldPosition(new THREE.Vector3());
-      shard.position.copy(wp);
-      const v = new THREE.Vector3(tile.position.x * (stomp ? 4 : 3), stomp ? -2 : 0.5 + Math.random(), tile.position.z * (stomp ? 4 : 3));
-      const spin = new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-      g.vfx.addTransient(shard, 0.7, (o, k, dt) => {
-        v.y -= 14 * dt;
-        o.position.addScaledVector(v, dt);
-        o.rotation.x += spin.x * dt;
-        o.rotation.y += spin.y * dt;
-        o.scale.setScalar(Math.max(0.05, k));
-      });
-    }
-    g.vfx.ring(p.group.position, 1.3, stomp ? 0xc0283f : 0x9b5cff, 0.4);
-    g.audio.play('impacto');
-    // Os materiais são liberados depois que os fragmentos somem.
-    setTimeout(() => { p.geo.dispose(); p.mats.forEach((m) => m.dispose()); p.rune.geometry.dispose(); p.rune.material.dispose(); }, 900);
-  }
+  /** O apoio some sem efeito visual. */
+  shatter() {}
 
   /** Lança o próximo arco. dir: direção horizontal normalizada (ou nula no impulso inicial). */
   launch(dir, initial = false) {
@@ -151,13 +107,6 @@ export class VoidStep {
     this.inputVertical = (input.isHeld('pular') ? 1 : 0) - (input.isHeld('defender') ? 1 : 0);
     if (input.consume('pular')) this.stepHeight = clamp(this.stepHeight + 1.6, -1.8, 1.8);
     if (input.consume('atacar')) this.requestLand();
-    for (const p of [this.support, this.next]) {
-      if (!p) continue;
-      p.age += dt;
-      p.group.scale.setScalar(Math.min(1, 0.2 + p.age * 6));
-      p.rune.rotation.z += dt * 2;
-      p.group.position.y += Math.sin(p.age * 3) * 0.0015;
-    }
     pl.prevPos.copy(pl.pos);
     pl.prevYaw = pl.yaw;
     const moving = Math.hypot(dir.x, dir.z) > 0.15;
@@ -176,15 +125,14 @@ export class VoidStep {
         if (!this.next && u >= (l.initial ? 0.28 : 0.43)) this.next = this.platform(l.to);
         this.trailT -= dt;
         if (this.trailT <= 0) {
-          this.trailT = 0.04;
-          g.vfx.burst({ x: pl.pos.x, y: pl.pos.y + 1, z: pl.pos.z }, this.count % 2 ? 0x9b5cff : 0xc0283f, 2, 0.6, { size: 0.12, life: 0.45, grav: 0 });
+          this.trailT = 0.06;
+          g.vfx.burst({ x: pl.pos.x, y: pl.pos.y + 1.1, z: pl.pos.z }, 0x2a1f3a, 1, 0.3, { size: 0.09, life: 0.35, grav: 0 });
         }
         if (u >= 1) {
           pl.pos.copy(l.to);
           this.support = this.next ?? this.platform(l.to);
           this.next = null;
           this.setPhase('land');
-          g.vfx.ring(pl.pos, 1.1, 0x9b5cff, 0.3);
         }
         break;
       }
@@ -246,9 +194,8 @@ export class VoidStep {
     const id = g.combat.hits.newAttack();
     g.combat.areaHit(pl, id, pl.pos, 2.5 + force * 2.5, 12 + force * 30, { fonte: 'passo_vazio', knock: 6 + force * 6, cor: 0x9b5cff });
     g.combat.hits.release(id);
-    g.vfx.ring(pl.pos, 2.5 + force * 2.5, 0x9b5cff, 0.6, { fill: true });
-    g.vfx.ring(pl.pos, 2.5 + force * 2.5, 0xc0283f, 0.6);
-    g.vfx.burst({ x: pl.pos.x, y: pl.pos.y + 0.1, z: pl.pos.z }, 0x9b5cff, 26, 3 + force * 4, { size: 0.16, life: 0.7 });
+    // Só poeira do chão no impacto (sem círculos ou marcas desenhadas).
+    g.vfx.burst({ x: pl.pos.x, y: pl.pos.y + 0.1, z: pl.pos.z }, 0x8a7a66, 22, 3 + force * 4, { size: 0.16, life: 0.6, up: 0.6 });
     g.cameraRig.shake = 0.2 + force * 0.3;
     g.audio.play('impacto');
     this.setPhase('recover');

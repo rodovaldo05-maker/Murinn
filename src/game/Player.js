@@ -2,7 +2,7 @@
 import { Actor } from './Actor.js';
 import { VoidStep } from './VoidStep.js';
 import { NexusRig, SKINS } from '../render/NexusRig.js';
-import { attackPulse, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
+import { attackPulse, blendPose, ease, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
@@ -189,13 +189,24 @@ export class Player extends Actor {
         if (cam.lockTarget && this.state === 'defesa') this.faceTowards(cam.lockTarget.x, cam.lockTarget.z, dt);
         if (input.consume('pular') && this.ch.grounded && this.state !== 'defesa') {
           this.vy = JUMP;
+          this.jumpT = 0;
           this.game.events.emit('Jump', this.id);
         }
       }
     }
 
+    const vyBefore = this.vy;
+    const wasGrounded = this.ch.grounded;
     const moved = this.physicsMove(dt, vx, vz);
-    this.runPhase += moved * dt * 2.3;
+    // Passadas mais longas na corrida: a fase avança menos por metro.
+    this.runPhase += moved * dt * (2.7 - 0.6 * clamp((moved - 1) / 6.2, 0, 1));
+    this.jumpT = (this.jumpT ?? 9) + dt;
+    this.landT = Math.max(0, (this.landT ?? 0) - dt);
+    if (!wasGrounded && this.ch.grounded && vyBefore < -4) {
+      // Pouso amortecido proporcional à velocidade de queda.
+      this.landT = 0.3;
+      this.landForce = clamp(-vyBefore / 16, 0.35, 1);
+    }
 
     // Regeneração natural.
     this.folegoDelay = Math.max(0, this.folegoDelay - dt);
@@ -366,6 +377,10 @@ export class Player extends Actor {
       this.cast = null;
       this.setState('atingido');
     }
+    // Lado do golpe em relação à frente do personagem (para o recuo inclinar para o lado certo).
+    let a = Math.atan2(attacker.pos.x - this.pos.x, attacker.pos.z - this.pos.z) - this.yaw;
+    a = Math.atan2(Math.sin(a), Math.cos(a));
+    this.hurtSide = Math.sign(Math.sin(a)) * Math.min(1, Math.abs(Math.sin(a)) * 1.5);
     this.game.cameraRig.shake = Math.min(0.35, 0.08 + dano / 120);
   }
 
@@ -388,18 +403,22 @@ export class Player extends Actor {
 
   animate(dt) {
     let pose;
+    let speed = 16;
     const p = this.attack;
     switch (this.state) {
-      case 'morto': pose = poseDead(); break;
-      case 'meditando': pose = poseMeditate(this.animT); break;
-      case 'vazio': pose = this.voidStep ? this.voidStep.pose() : poseIdle(this.animT); break;
-      case 'defesa': pose = this.armed ? poseDefend() : poseMonkBlock(); break;
-      case 'esquiva': pose = poseDash(this.stateT); break;
-      case 'atingido': pose = poseHurt(); break;
+      case 'morto': pose = poseDead(this.stateT); speed = 10; break;
+      case 'meditando': pose = poseMeditate(this.animT); speed = 6; break;
+      case 'vazio': pose = this.voidStep ? this.voidStep.pose() : poseIdle(this.animT, this.armed); speed = 18; break;
+      case 'defesa': pose = this.armed ? poseDefend(this.animT) : poseMonkBlock(); speed = 22; break;
+      case 'esquiva': pose = poseDash(this.stateT); speed = 24; break;
+      case 'atingido': pose = poseHurt(this.stateT / 0.3, this.hurtSide ?? 0); speed = 28; break;
       case 'tecnica': {
-        const k = clamp(this.stateT / (this.cast?.data.preparo || 0.1), 0, 1);
+        const prep = this.cast?.data.preparo || 0.1;
+        const k = clamp(this.stateT / prep, 0, 1);
+        const r = clamp((this.stateT - prep) / (this.cast?.data.recuperacao || 0.3), 0, 1);
         // Palma Flamejante usa a palma dupla do Monge Dragão.
-        pose = this.cast?.data.tipo === 'area_frontal' ? poseMonkPalm(k < 1 ? k * 0.3 : 0.3 + Math.min(1, (this.stateT - this.cast.data.preparo) / 0.12) * 0.7) : poseCast(this.cast?.data.tipo, k);
+        pose = this.cast?.data.tipo === 'area_frontal' ? poseMonkPalm(k < 1 ? k * 0.3 : 0.3 + Math.min(1, (this.stateT - prep) / 0.12) * 0.7) : poseCast(this.cast?.data.tipo, k, r);
+        speed = 22;
         break;
       }
       case 'ataque': {
@@ -411,14 +430,29 @@ export class Player extends Actor {
           const e = attackPulse(total, p.data.preparo + p.data.ativo * 0.5, (p.data.preparo + p.data.ativo) * 1.6);
           pose = p.data.golpe === 'jab' ? posePunch(false, e) : p.data.golpe === 'direto' ? posePunch(true, e, true) : poseUppercut(e);
         }
+        speed = p.phase === 'ativo' ? 38 : 24;
         break;
       }
-      default:
-        if (!this.ch.grounded) pose = poseAir(this.vy);
-        else if ((this.speedNow ?? 0) > 0.5) pose = poseRun(this.runPhase, Math.min(1.2, this.speedNow / WALK));
-        else pose = this.armed ? poseIdle(this.animT) : poseMonkGuard();
+      default: {
+        const v = this.speedNow ?? 0;
+        if (!this.ch.grounded) {
+          pose = this.jumpT < 0.14 ? poseJumpStart(this.jumpT / 0.14) : poseAir(this.vy);
+          speed = 14;
+        } else if (v > 0.4) {
+          pose = poseRun(this.runPhase, clamp((v - 1) / 6.2, 0, 1), this.armed);
+        } else {
+          const nearFight = this.game.nearestEnemyDistance() < 10;
+          pose = this.armed ? poseIdle(this.animT, true) : nearFight ? poseMonkGuard() : poseIdle(this.animT, false);
+          speed = 10;
+        }
+        if (this.landT > 0 && this.ch.grounded) {
+          // Amortece o pouso por cima da locomoção.
+          const k = this.landT / 0.3;
+          pose = blendPose(pose, poseLand(1, this.landForce ?? 0.6), ease.inOut(k) * (v > 0.4 ? 0.5 : 1));
+          speed = 24;
+        }
+      }
     }
-    const fast = this.state === 'ataque' && p?.phase === 'ativo' ? 40 : this.state === 'ataque' ? 22 : 14;
-    this.rig.apply(pose, dt, fast);
+    this.rig.apply(pose, dt, speed);
   }
 }
