@@ -283,3 +283,44 @@ img { pointer-events: none; }
 .config input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ouro); }
 .link-lab { text-decoration: none; text-align: center; display: grid; place-items: center; }
 .hud-area .hora { font-style: normal; font-size: 11px; opacity: .8; letter-spacing: 1px; }
+
+/* ---- Barra de itens (posturas, pílulas, talismãs, treino) ---- */
+.linha-itens { display: flex; align-items: center; gap: 4px; }
+.slots-itens { display: flex; gap: 5px; }
+.slot-item { position: relative; width: 62px; height: 62px; padding: 0; background: var(--painel); border: 2px solid var(--ouro); border-radius: 4px; overflow: hidden; touch-action: none; box-shadow: inset 0 0 0 1px #000, 0 2px 8px rgba(0,0,0,.5); }
+.slot-item img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+.slot-item .qtd { position: absolute; right: 3px; bottom: 1px; font-size: 12px; font-weight: bold; text-shadow: 0 1px 2px #000; }
+.slot-item .tecla { position: absolute; left: 4px; top: 1px; font-size: 9px; opacity: .6; }
+.slot-item.vazio { opacity: .45; border-color: var(--ouro-escuro); }
+.slot-item.esgotado img { filter: grayscale(1) brightness(.5); }
+.slot-item.segurando { border-color: #fff3b0; box-shadow: 0 0 14px var(--ouro-claro), inset 0 0 14px rgba(255,210,74,.45); }
+.slot-item.segurando::after { content: ''; position: absolute; left: 50%; bottom: -1px; width: 22px; height: 4px; margin-left: -11px; background: var(--ouro-claro); }
+.seta-barra { width: 26px; height: 46px; background: transparent; border: none; color: var(--ouro-claro); font-size: 26px; text-shadow: 0 1px 3px #000; }
+.paginas { display: flex; gap: 10px; justify-content: center; margin-top: -2px; }
+.paginas i { width: 9px; height: 9px; border-radius: 50%; background: #6a6470; }
+.paginas i.ativa { background: var(--ouro-claro); box-shadow: 0 0 6px var(--ouro); }
+
+/* ---- Botões de ação em arco ao redor do ataque (centro em right/bottom 150) ---- */
+.hud-acoes { width: 360px; height: 330px; right: calc(20px + var(--seguro-d)); bottom: 16px; }
+.btn-acao { padding: 10px; }
+.btn-acao .recarga { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+.btn-acao .custo { position: absolute; right: 8px; bottom: 4px; font-size: 11px; color: #8fd6ff; font-weight: bold; text-shadow: 0 1px 2px #000; }
+.btn-acao.atacar { width: 140px; height: 140px; right: 80px; bottom: 80px; padding: 20px; }
+.btn-acao.habilidade { width: 74px; height: 74px; border-color: var(--ouro); }
+.btn-acao.h1 { right: 11px; bottom: 172px; }
+.btn-acao.h2 { right: 82px; bottom: 227px; }
+.btn-acao.h3 { right: 172px; bottom: 215px; }
+.btn-acao.h4 { right: 227px; bottom: 144px; }
+.btn-acao.habilidade.vazio { opacity: .35; }
+.btn-acao.tecnica-equipada { border-color: #e0b0ff; box-shadow: 0 0 0 2px #000, 0 0 12px rgba(180,107,255,.55); }
+.btn-acao.habilidade.ativo { box-shadow: 0 0 16px var(--ouro-claro); }
+.btn-acao.sem-qi img { filter: grayscale(1) brightness(.55); }
+.btn-acao.defender { width: 76px; height: 76px; right: 228px; bottom: 58px; }
+.btn-acao.esquivar { width: 76px; height: 76px; right: 158px; bottom: 2px; }
+.btn-acao.defender.ativo { box-shadow: 0 0 18px #ffd27a; }
+.btn-acao.pular { width: 70px; height: 70px; right: 56px; bottom: 13px; }
+.btn-acao.travar { width: 60px; height: 60px; right: -4px; bottom: 87px; }
+.btn-acao.sacar { width: 54px; height: 54px; right: 292px; bottom: 220px; padding: 8px; border-color: #c9c9d4; }
+.btn-acao.sacar.ativo { border-color: var(--ouro-claro); box-shadow: 0 0 12px var(--ouro); }
+.hud-coluna-direita { top: 236px; flex-direction: row; gap: 8px; }
+.hud-coluna-direita .btn-quadrado { width: 46px; height: 46px; }

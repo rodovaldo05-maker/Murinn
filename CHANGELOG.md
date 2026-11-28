@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 — Posturas, barra de itens, escalada e natação
+
+### Adicionado
+- **Posturas:** segurar a arma, os punhos ou nada. A barra de itens no centro tem a arma e as mãos; tocar troca a postura (tocar de novo solta). Botão próprio para guardar/sacar a arma (H), que vai para as costas.
+- **Técnicas por postura:** os 4 botões em arco ao redor do ataque mostram as técnicas equipadas da postura (espada ou punhos); sem nada aparecem só ações básicas (meditar, correr, Passo do Vazio, sacar). Defender e Esquivar ficam fixos, a menos que o conjunto tenha técnica de defesa ou de esquiva equipada.
+- **Técnicas novas:** Giro da Lâmina, Estocada Relâmpago (esquiva), Espelho da Lâmina (aparo com contra-ataque), Punhos do Dragão (rajada de 8 golpes), Chute Tornado, Pele de Bronze (escudo).
+- **Barra de itens** em duas páginas: pílulas, elixir, alimento, antídoto, talismãs de cura (regeneração), fogo (arremesso com queimadura) e proteção (escudo), pesos de treino (cultivo +50%, movimento mais lento). Itens podem ser fixados ou retirados da barra pela Bolsa.
+- **Painel de Técnicas:** monta os conjuntos de espada e de punhos (4 slots + defesa + esquiva), só com técnicas compatíveis.
+- **Escalada:** agarrar paredes de pedra (penhasco, plataforma, mirante, pedras da margem), subir, descer, andar de lado, salto de parede, soltar, içar-se na borda; gasta fôlego.
+- **Natação:** lago fundo com rampa de areia; crawl, flutuar, mergulhar e subir, ar limitado (fôlego) e afogamento, sair pela rampa ou se içando na borda; respingos e ondulações.
+- **Mundo:** lago, penhasco escalável com cristais no topo, ciclo de dia e noite de 8 minutos, nome da área na HUD.
+- **Missões:** O Penhasco do Eremita e Travessia do Lago.
+- Controles no PC: 1–4 técnicas · Z X C V B N Q F barra de itens · H guardar/sacar.
+
 ## 0.4.0 — Animações refeitas e Passo do Vazio sem plataforma
 
 ### Alterado

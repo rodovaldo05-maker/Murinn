@@ -1,13 +1,16 @@
 // Entrada por ações semânticas: teclado, mouse, toque (via HUD) e gamepad.
 export const ACTIONS = [
   'atacar', 'defender', 'esquivar', 'pular', 'correr', 'travar', 'meditar', 'interagir',
-  'tec1', 'tec2', 'tec3', 'tec4', 'tec5', 'tec6', 'pocao1', 'pocao2', 'menu',
+  'hab1', 'hab2', 'hab3', 'hab4', 'sacar', 'menu',
+  'item1', 'item2', 'item3', 'item4', 'item5', 'item6', 'item7', 'item8',
 ];
 
 const KEYMAP = {
   KeyJ: 'atacar', KeyK: 'defender', ShiftLeft: 'esquivar', Space: 'pular',
-  KeyR: 'correr', KeyT: 'travar', KeyM: 'meditar', KeyE: 'interagir', Digit1: 'tec1', Digit2: 'tec2', Digit3: 'tec3',
-  Digit4: 'tec4', Digit5: 'tec5', Digit6: 'tec6', KeyQ: 'pocao1', KeyF: 'pocao2', Escape: 'menu', KeyI: 'menu',
+  KeyR: 'correr', KeyT: 'travar', KeyM: 'meditar', KeyE: 'interagir', KeyH: 'sacar',
+  Digit1: 'hab1', Digit2: 'hab2', Digit3: 'hab3', Digit4: 'hab4',
+  KeyZ: 'item1', KeyX: 'item2', KeyC: 'item3', KeyV: 'item4', KeyB: 'item5', KeyN: 'item6', KeyQ: 'item7', KeyF: 'item8',
+  Escape: 'menu', KeyI: 'menu',
 };
 
 export class InputRouter {
@@ -121,7 +124,7 @@ export class InputRouter {
   }
 
   padButtons(pad) {
-    const map = { 0: 'pular', 1: 'esquivar', 2: 'atacar', 3: 'tec1', 4: 'defender', 5: 'tec2', 6: 'tec3', 7: 'tec4', 9: 'menu', 11: 'travar' };
+    const map = { 0: 'pular', 1: 'esquivar', 2: 'atacar', 3: 'hab1', 4: 'defender', 5: 'hab2', 6: 'hab3', 7: 'hab4', 8: 'sacar', 9: 'menu', 11: 'travar' };
     this.padPrev ??= {};
     for (const [idx, action] of Object.entries(map)) {
       const down = pad.buttons[idx]?.pressed;

@@ -1,11 +1,11 @@
 # MURIM
 
 RPG de cultivo Murim em voxel 3D: terceira pessoa, combate em tempo real, HTML/JavaScript empacotado para Android.
-Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.4.0**, com um personagem jogável numa arena.
+Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.5.0**, com um personagem jogável numa arena.
 
 ## Instalar no celular
 
-1. Baixe `builds/murim-0.4.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
+1. Baixe `builds/murim-0.5.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
 2. Abra o arquivo e permita "instalar apps de fontes desconhecidas" quando o Android pedir.
 3. O jogo abre em paisagem e em tela cheia. Funciona offline.
 
@@ -22,11 +22,13 @@ O APK é de **depuração** (assinado com chave de teste), adequado para testar 
 | Corpos | Configurações → biotipo, traje, pele e Laboratório de Corpos. Sem arma equipada o personagem luta com os golpes do monge. |
 | Inimigos | 3 bandidos a leste (piscam em vermelho antes de golpear) e o chefe Lâmina Rubra a sudoeste (golpe sísmico com aviso no chão; mais rápido abaixo de 50% de vida). |
 | Cultivo | Bonecos de treino, combate e meditação (botão de lótus à direita; mais forte perto do pagode) dão progresso com retornos decrescentes. 9 estágios → perfeição → Ruptura no painel Cultivo. |
-| Itens | Pílulas de vida e Qi nos atalhos da barra; bolsa com abas; equipar e desequipar muda os atributos. |
+| Posturas | Barra de itens no centro: toque na espada ou nas mãos para segurar (toque de novo solta). Botão de bainha guarda/saca a arma. Os 4 botões ao redor do ataque mudam conforme a postura; sem nada, só ações básicas. |
+| Itens | Barra em duas páginas com pílulas, talismãs (cura, fogo, proteção) e pesos de treino; bolsa com abas; fixar itens na barra; equipar e desequipar muda os atributos. |
+| Escalada e natação | Penhasco a noroeste, plataforma e mirante: pule contra a parede para agarrar, mova para escalar, Pular salta da parede. Lago a leste: rampa de areia, Defender mergulha, Pular sobe, nade até a borda para sair. |
 | Missões | 6 missões com progresso real e recompensa resgatável. |
 | Save | Automático a cada 20 s, ao abrir/fechar o menu e ao sair do app. Configurações → Apagar progresso. |
 
-No PC (navegador): WASD move · mouse esquerdo/J ataca · K defende · Shift esquiva · Espaço pula · R corre · T trava alvo · M medita · 1–6 técnicas · Q/F pílulas · botão direito do mouse gira a câmera · I/Esc abre o menu.
+No PC (navegador): WASD move · mouse esquerdo/J ataca · K defende · Shift esquiva · Espaço pula · R corre · T trava alvo · M medita · 1–4 técnicas · Z X C V B N Q F barra de itens · H guardar/sacar · botão direito do mouse gira a câmera · I/Esc abre o menu.
 
 ## Desenvolvimento
 

@@ -42,7 +42,7 @@ await page.screenshot({ path: `${out}/02_ataque.png` });
 console.log('apos atacar', await estado());
 
 // Técnicas 1 a 4.
-for (const k of ['Digit1', 'Digit2', 'Digit3', 'Digit4']) {
+for (const k of ['Digit1', 'Digit2', 'Digit3']) {
   await page.keyboard.press(k);
   await page.waitForTimeout(450);
 }

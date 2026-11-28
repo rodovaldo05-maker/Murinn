@@ -43,8 +43,13 @@ export class Combat {
       g.vfx.damageNumber(target.center, 'Esquiva', 'info');
       return;
     }
+    if (target.parryT > 0 && target.onParry) {
+      target.onParry(attacker);
+      return;
+    }
     const bloqueio = target.isBlocking?.(attacker) ?? false;
-    const dano = computeDamage(potencia, attacker.ataque, target.defesa, { defendendo: bloqueio });
+    let dano = computeDamage(potencia, attacker.ataque, target.defesa, { defendendo: bloqueio });
+    if (target.shieldT > 0) dano = Math.max(1, Math.round(dano * (1 - target.shieldRed)));
     if (bloqueio) {
       target.spendFolego(12 + dano);
       g.vfx.burst(target.center, 0xffe08a, 10, 4, { size: 0.1, life: 0.3 });
@@ -104,6 +109,16 @@ export class Combat {
         g.vfx.ring(c, s.raio, cor, 0.5, { fill: true });
         for (let k = 0; k < 4; k++) g.vfx.burst({ x: c.x, y: 0.6 + k * 0.3, z: c.z }, k % 2 ? 0xffd24a : cor, 16, 6, { size: 0.22, life: 0.7, up: 2, grav: -2 });
         g.cameraRig.shake = 0.18;
+        break;
+      }
+      case 'area_circular': {
+        // Giro da Lâmina / Chute Tornado: golpe em volta do corpo.
+        const attackId = this.hits.newAttack();
+        this.areaHit(caster, attackId, caster.pos, s.raio, s.dano, { fonte: id, knock: 5, cor });
+        this.hits.release(attackId);
+        g.vfx.slash({ x: caster.pos.x, y: caster.pos.y + (s.chute ? 0.7 : 1.1), z: caster.pos.z }, caster.yaw, cor, Math.PI * 2 - 0.1, s.raio, 0);
+        g.vfx.burst(caster.center, cor, 16, 5, { size: 0.12, life: 0.4, up: 0.4, grav: 0 });
+        g.cameraRig.shake = 0.12;
         break;
       }
       case 'campo': {

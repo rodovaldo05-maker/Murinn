@@ -21,6 +21,7 @@ import {
 import { ITEMS, addItem, countItem, createInventory, equip, removeItem, unequip } from '../inventory/Inventory.js';
 import * as Save from '../persistence/SaveManager.js';
 import skills from '../data/skills.json';
+import { defaultLoadoutState, migrateLoadout } from './Loadout.js';
 
 const STEP = 1 / 60;
 const MAX_SUBSTEPS = 4;
@@ -89,18 +90,24 @@ export class Game {
     if (saved) {
       // O relógio da simulação recomeça em 0 a cada sessão.
       saved.cultivo.janela = { inicio: 0, ganho: 0 };
-      return {
+      // Saves anteriores às posturas ganham os talismãs e os pesos iniciais uma única vez.
+      if (!saved.conjuntos) {
+        for (const [id, qtd] of [['talisma_cura', 3], ['talisma_fogo', 4], ['talisma_protecao', 2], ['item_pesos_treino', 1]]) {
+          if (!countItem(saved.inventario, id)) addItem(saved.inventario, id, qtd);
+        }
+      }
+      return migrateLoadout({
         ...saved,
         config: { ...config, ...saved.config },
         afinidades: saved.afinidades ?? {},
         missoes: { ...createQuestState(), ...saved.missoes },
-      };
+      });
     }
     return {
       cultivo: createCultivationState(),
       inventario: createInventory(),
       missoes: createQuestState(),
-      barra: [...skills.barraInicial],
+      ...defaultLoadoutState(),
       afinidades: {},
       config,
       pos: null,
@@ -263,10 +270,10 @@ export class Game {
     const c = this.state.cultivo;
     this.ui.setTarget(target);
     if (target instanceof Dummy) {
-      gainProgress(c, 'treino_boneco', 1.6, { desafio: 0.6 }, this.time);
+      gainProgress(c, 'treino_boneco', 1.6 * this.trainBoost, { desafio: 0.6 }, this.time);
       this.questEvent('boneco');
     } else {
-      gainProgress(c, `combate_${fonte}`, 3, { desafio: target.def.desafio }, this.time);
+      gainProgress(c, `combate_${fonte}`, 3 * this.trainBoost, { desafio: target.def.desafio }, this.time);
     }
     if (!fonte.startsWith('golpe') && target instanceof Enemy) this.questEvent('tecnica');
     const sk = skills.tecnicas[fonte];
@@ -276,7 +283,7 @@ export class Game {
 
   onMeditate(dt) {
     const nearPagoda = Math.hypot(this.player.pos.x - 0, this.player.pos.z - 30) < 14;
-    gainProgress(this.state.cultivo, 'meditacao', 3.2 * dt, { qualidade: nearPagoda ? 1.4 : 1 }, this.time);
+    gainProgress(this.state.cultivo, 'meditacao', 3.2 * dt * this.trainBoost, { qualidade: nearPagoda ? 1.4 : 1 }, this.time);
     this.questEvent('meditar', dt);
     this.checkStageChange();
   }
@@ -393,6 +400,17 @@ export class Game {
     if (e.folego) p.folego = p.stats.folegoMax;
     if (e.limparEstados) p.statuses.clear();
     if (e.estabilidade) this.state.cultivo.estabilidade = Math.min(100, this.state.cultivo.estabilidade + e.estabilidade);
+    if (e.regeneracao) p.regen = { rate: e.regeneracao[0], t: e.regeneracao[1] };
+    if (e.escudo) p.applyShield(e.escudo[0], e.escudo[1], 0x9fd4ff);
+    if (e.arremesso) {
+      // Talismã de fogo: arremessado contra o alvo (ou à frente), explode em queimadura.
+      const alvo = this.cameraRig.lockTarget ?? this.autoTarget(14);
+      if (alvo) p.yaw = Math.atan2(alvo.x - p.pos.x, alvo.z - p.pos.z);
+      const dir = { x: Math.sin(p.yaw), z: Math.cos(p.yaw) };
+      const origem = { x: p.pos.x + dir.x * 0.6, y: p.pos.y + 1.3, z: p.pos.z + dir.z * 0.6 };
+      const a = e.arremesso;
+      this.combat.spawnProjectile(p, origem, dir, { dano: a.dano, velocidade: 15, alcance: 14, raio: a.raio * 0.4, estado: a.estado, perfura: false }, 0xff7a2a, 'lanca');
+    }
     p.itemCooldowns[id] = item.recarga ?? 1;
     this.vfx.rise(p.pos, e.qi && !e.vida ? 0x4fb8ff : 0x9dff8a, 0.7, 6);
     this.audio.play('item');
@@ -416,12 +434,63 @@ export class Game {
     return r;
   }
 
-  assignSkill(slotIdx, skillId) {
+  /** Informação de exibição de um slot da barra de itens. */
+  hotbarInfo(id) {
+    if (!id) return null;
+    if (id === '#maos') return { nome: 'Punhos', icone: 'tecnica_soco' };
+    if (id === '#arma') {
+      const arma = this.state.inventario.equipado.arma;
+      return arma ? { nome: ITEMS[arma].nome, icone: ITEMS[arma].icone } : { nome: 'Sem arma', icone: 'ui_atacar' };
+    }
+    const item = ITEMS[id];
+    if (!item) return null;
+    return { nome: item.nome, icone: item.icone, qtd: countItem(this.state.inventario, id), item };
+  }
+
+  /**
+   * Toca um slot da barra: arma/mãos trocam a postura (tocar de novo solta), pesos de treino
+   * alternam, consumíveis e talismãs são usados.
+   */
+  useHotbar(index, soConsumiveis = false) {
+    const id = this.state.barra[index];
+    if (!id) return false;
+    const p = this.player;
+    if (id === '#arma' || id === '#maos') {
+      if (soConsumiveis) return false;
+      const alvo = id === '#arma' ? 'arma' : 'punhos';
+      p.setPostura(p.postura === alvo ? 'nada' : alvo);
+      return true;
+    }
+    const item = ITEMS[id];
+    if (item?.tipo === 'treino') {
+      if (!countItem(this.state.inventario, id)) return false;
+      this.state.pesos = !this.state.pesos;
+      this.toast(this.state.pesos ? 'Pesos de treino: cultivo +50%, movimento mais lento' : 'Pesos de treino retirados');
+      return true;
+    }
+    return this.useItem(id);
+  }
+
+  /** Multiplicador de treino (pesos de treino). */
+  get trainBoost() {
+    return this.state.pesos ? 1.5 : 1;
+  }
+
+  /** Fixa ou retira um item da barra (primeiro espaço vazio). */
+  toggleHotbarItem(id) {
     const barra = this.state.barra;
-    const prev = barra.indexOf(skillId);
-    if (prev >= 0) barra[prev] = barra[slotIdx];
-    barra[slotIdx] = skillId;
-    this.persist();
+    const i = barra.indexOf(id);
+    if (i >= 0) {
+      barra[i] = null;
+      return false;
+    }
+    const livre = barra.indexOf(null);
+    if (livre < 0) {
+      this.toast('Barra cheia: retire um item antes');
+      return false;
+    }
+    barra[livre] = id;
+    return true;
   }
 
   countItem(id) {

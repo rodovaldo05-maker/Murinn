@@ -1,51 +1,349 @@
 {
   "schemaVersion": 1,
-  "slots": ["arma", "cabeca", "peito", "maos", "pes", "anel"],
+  "slots": [
+    "arma",
+    "cabeca",
+    "peito",
+    "maos",
+    "pes",
+    "anel"
+  ],
   "itens": {
-    "arma_espada_reta": { "nome": "Espada Reta de Ferro", "tipo": "arma", "slot": "arma", "icone": "arma_espada_reta", "bonus": { "ataque": 8 } },
-    "arma_sabre": { "nome": "Sabre do Vento Norte", "tipo": "arma", "slot": "arma", "icone": "arma_sabre", "bonus": { "ataque": 11, "agilidade": -1 } },
-    "arma_lanca": { "nome": "Lança de Borla Vermelha", "tipo": "arma", "slot": "arma", "icone": "arma_lanca", "bonus": { "ataque": 9, "alcance": 0.6 } },
-    "armadura_elmo": { "nome": "Elmo Laqueado", "tipo": "armadura", "slot": "cabeca", "icone": "armadura_elmo", "bonus": { "defesa": 3 } },
-    "armadura_peitoral": { "nome": "Peitoral Lamelar", "tipo": "armadura", "slot": "peito", "icone": "armadura_peitoral", "bonus": { "defesa": 6 } },
-    "roupa_tunica": { "nome": "Túnica de Discípulo", "tipo": "roupa", "slot": "peito", "icone": "roupa_tunica", "bonus": { "defesa": 2, "qiMax": 10 } },
-    "armadura_luvas": { "nome": "Luvas de Placas", "tipo": "armadura", "slot": "maos", "icone": "armadura_luvas", "bonus": { "defesa": 2, "ataque": 2 } },
-    "armadura_botas": { "nome": "Botas de Placas", "tipo": "armadura", "slot": "pes", "icone": "armadura_botas", "bonus": { "defesa": 2 } },
-    "roupa_sandalia": { "nome": "Sandálias de Palha", "tipo": "roupa", "slot": "pes", "icone": "roupa_sandalia", "bonus": { "agilidade": 2 } },
-    "artefato_anel": { "nome": "Anel do Mar de Qi", "tipo": "artefato", "slot": "anel", "icone": "artefato_anel", "bonus": { "qiMax": 25 } },
-
-    "consumivel_pilula_cura": { "nome": "Pílula de Cura", "tipo": "consumivel", "icone": "consumivel_pilula_cura", "efeito": { "vida": 45 }, "recarga": 3 },
-    "consumivel_pilula_qi": { "nome": "Pílula de Qi", "tipo": "consumivel", "icone": "consumivel_pilula_qi", "efeito": { "qi": 50 }, "recarga": 3 },
-    "consumivel_elixir": { "nome": "Elixir Cristalino", "tipo": "consumivel", "icone": "consumivel_elixir", "efeito": { "vida": 30, "qi": 30 }, "recarga": 5 },
-    "consumivel_alimento": { "nome": "Pãezinhos no Vapor", "tipo": "consumivel", "icone": "consumivel_alimento", "efeito": { "folego": 100 }, "recarga": 2 },
-    "consumivel_antidoto": { "nome": "Antídoto de Jade", "tipo": "consumivel", "icone": "consumivel_antidoto", "efeito": { "limparEstados": true }, "recarga": 2 },
-    "consumivel_pilula_ruptura": { "nome": "Pílula de Ruptura", "tipo": "consumivel", "icone": "consumivel_pilula_ruptura", "efeito": { "estabilidade": 25 }, "recarga": 10 },
-
-    "recurso_ervas": { "nome": "Ervas Medicinais", "tipo": "material", "icone": "recurso_ervas" },
-    "recurso_cristais": { "nome": "Cristais Espirituais", "tipo": "material", "icone": "recurso_cristais" },
-    "recurso_minerio": { "nome": "Minério Negro", "tipo": "material", "icone": "recurso_minerio" },
-    "recurso_madeira": { "nome": "Madeira Espiritual", "tipo": "material", "icone": "recurso_madeira" },
-    "item_pedras_espirituais": { "nome": "Pedras Espirituais", "tipo": "moeda", "icone": "item_pedras_espirituais" },
-    "item_pergaminho_tecnica": { "nome": "Pergaminho: Corte de Qi", "tipo": "pergaminho", "icone": "item_pergaminho_tecnica" }
+    "arma_espada_reta": {
+      "nome": "Espada Reta de Ferro",
+      "tipo": "arma",
+      "slot": "arma",
+      "icone": "arma_espada_reta",
+      "bonus": {
+        "ataque": 8
+      }
+    },
+    "arma_sabre": {
+      "nome": "Sabre do Vento Norte",
+      "tipo": "arma",
+      "slot": "arma",
+      "icone": "arma_sabre",
+      "bonus": {
+        "ataque": 11,
+        "agilidade": -1
+      }
+    },
+    "arma_lanca": {
+      "nome": "Lança de Borla Vermelha",
+      "tipo": "arma",
+      "slot": "arma",
+      "icone": "arma_lanca",
+      "bonus": {
+        "ataque": 9,
+        "alcance": 0.6
+      }
+    },
+    "armadura_elmo": {
+      "nome": "Elmo Laqueado",
+      "tipo": "armadura",
+      "slot": "cabeca",
+      "icone": "armadura_elmo",
+      "bonus": {
+        "defesa": 3
+      }
+    },
+    "armadura_peitoral": {
+      "nome": "Peitoral Lamelar",
+      "tipo": "armadura",
+      "slot": "peito",
+      "icone": "armadura_peitoral",
+      "bonus": {
+        "defesa": 6
+      }
+    },
+    "roupa_tunica": {
+      "nome": "Túnica de Discípulo",
+      "tipo": "roupa",
+      "slot": "peito",
+      "icone": "roupa_tunica",
+      "bonus": {
+        "defesa": 2,
+        "qiMax": 10
+      }
+    },
+    "armadura_luvas": {
+      "nome": "Luvas de Placas",
+      "tipo": "armadura",
+      "slot": "maos",
+      "icone": "armadura_luvas",
+      "bonus": {
+        "defesa": 2,
+        "ataque": 2
+      }
+    },
+    "armadura_botas": {
+      "nome": "Botas de Placas",
+      "tipo": "armadura",
+      "slot": "pes",
+      "icone": "armadura_botas",
+      "bonus": {
+        "defesa": 2
+      }
+    },
+    "roupa_sandalia": {
+      "nome": "Sandálias de Palha",
+      "tipo": "roupa",
+      "slot": "pes",
+      "icone": "roupa_sandalia",
+      "bonus": {
+        "agilidade": 2
+      }
+    },
+    "artefato_anel": {
+      "nome": "Anel do Mar de Qi",
+      "tipo": "artefato",
+      "slot": "anel",
+      "icone": "artefato_anel",
+      "bonus": {
+        "qiMax": 25
+      }
+    },
+    "consumivel_pilula_cura": {
+      "nome": "Pílula de Cura",
+      "tipo": "consumivel",
+      "icone": "consumivel_pilula_cura",
+      "efeito": {
+        "vida": 45
+      },
+      "recarga": 3
+    },
+    "consumivel_pilula_qi": {
+      "nome": "Pílula de Qi",
+      "tipo": "consumivel",
+      "icone": "consumivel_pilula_qi",
+      "efeito": {
+        "qi": 50
+      },
+      "recarga": 3
+    },
+    "consumivel_elixir": {
+      "nome": "Elixir Cristalino",
+      "tipo": "consumivel",
+      "icone": "consumivel_elixir",
+      "efeito": {
+        "vida": 30,
+        "qi": 30
+      },
+      "recarga": 5
+    },
+    "consumivel_alimento": {
+      "nome": "Pãezinhos no Vapor",
+      "tipo": "consumivel",
+      "icone": "consumivel_alimento",
+      "efeito": {
+        "folego": 100
+      },
+      "recarga": 2
+    },
+    "consumivel_antidoto": {
+      "nome": "Antídoto de Jade",
+      "tipo": "consumivel",
+      "icone": "consumivel_antidoto",
+      "efeito": {
+        "limparEstados": true
+      },
+      "recarga": 2
+    },
+    "consumivel_pilula_ruptura": {
+      "nome": "Pílula de Ruptura",
+      "tipo": "consumivel",
+      "icone": "consumivel_pilula_ruptura",
+      "efeito": {
+        "estabilidade": 25
+      },
+      "recarga": 10
+    },
+    "recurso_ervas": {
+      "nome": "Ervas Medicinais",
+      "tipo": "material",
+      "icone": "recurso_ervas"
+    },
+    "recurso_cristais": {
+      "nome": "Cristais Espirituais",
+      "tipo": "material",
+      "icone": "recurso_cristais"
+    },
+    "recurso_minerio": {
+      "nome": "Minério Negro",
+      "tipo": "material",
+      "icone": "recurso_minerio"
+    },
+    "recurso_madeira": {
+      "nome": "Madeira Espiritual",
+      "tipo": "material",
+      "icone": "recurso_madeira"
+    },
+    "item_pedras_espirituais": {
+      "nome": "Pedras Espirituais",
+      "tipo": "moeda",
+      "icone": "item_pedras_espirituais"
+    },
+    "item_pergaminho_tecnica": {
+      "nome": "Pergaminho: Corte de Qi",
+      "tipo": "pergaminho",
+      "icone": "item_pergaminho_tecnica"
+    },
+    "talisma_cura": {
+      "nome": "Talismã de Cura",
+      "tipo": "consumivel",
+      "icone": "talisma_cura",
+      "efeito": {
+        "vida": 25,
+        "regeneracao": [
+          4,
+          5
+        ]
+      },
+      "recarga": 6
+    },
+    "talisma_fogo": {
+      "nome": "Talismã de Fogo",
+      "tipo": "consumivel",
+      "icone": "talisma_fogo",
+      "efeito": {
+        "arremesso": {
+          "dano": 30,
+          "estado": "queimadura",
+          "raio": 2.2
+        }
+      },
+      "recarga": 4
+    },
+    "talisma_protecao": {
+      "nome": "Talismã de Proteção",
+      "tipo": "consumivel",
+      "icone": "talisma_protecao",
+      "efeito": {
+        "escudo": [
+          4,
+          0.6
+        ]
+      },
+      "recarga": 12
+    },
+    "item_pesos_treino": {
+      "nome": "Pesos de Treino",
+      "tipo": "treino",
+      "icone": "armadura_grevas",
+      "descricao": "Enquanto usados: treino e cultivo rendem 50% mais, movimento 15% mais lento."
+    }
   },
   "inventarioInicial": [
-    ["consumivel_pilula_cura", 5],
-    ["consumivel_pilula_qi", 5],
-    ["consumivel_elixir", 2],
-    ["consumivel_alimento", 3],
-    ["consumivel_antidoto", 2],
-    ["consumivel_pilula_ruptura", 1],
-    ["arma_sabre", 1],
-    ["arma_lanca", 1],
-    ["armadura_elmo", 1],
-    ["armadura_peitoral", 1],
-    ["armadura_luvas", 1],
-    ["armadura_botas", 1],
-    ["artefato_anel", 1],
-    ["recurso_ervas", 6],
-    ["recurso_cristais", 3],
-    ["recurso_minerio", 4],
-    ["item_pedras_espirituais", 120],
-    ["item_pergaminho_tecnica", 1]
+    [
+      "consumivel_pilula_cura",
+      5
+    ],
+    [
+      "consumivel_pilula_qi",
+      5
+    ],
+    [
+      "consumivel_elixir",
+      2
+    ],
+    [
+      "consumivel_alimento",
+      3
+    ],
+    [
+      "consumivel_antidoto",
+      2
+    ],
+    [
+      "consumivel_pilula_ruptura",
+      1
+    ],
+    [
+      "arma_sabre",
+      1
+    ],
+    [
+      "arma_lanca",
+      1
+    ],
+    [
+      "armadura_elmo",
+      1
+    ],
+    [
+      "armadura_peitoral",
+      1
+    ],
+    [
+      "armadura_luvas",
+      1
+    ],
+    [
+      "armadura_botas",
+      1
+    ],
+    [
+      "artefato_anel",
+      1
+    ],
+    [
+      "recurso_ervas",
+      6
+    ],
+    [
+      "recurso_cristais",
+      3
+    ],
+    [
+      "recurso_minerio",
+      4
+    ],
+    [
+      "item_pedras_espirituais",
+      120
+    ],
+    [
+      "item_pergaminho_tecnica",
+      1
+    ],
+    [
+      "talisma_cura",
+      3
+    ],
+    [
+      "talisma_fogo",
+      4
+    ],
+    [
+      "talisma_protecao",
+      2
+    ],
+    [
+      "item_pesos_treino",
+      1
+    ]
   ],
-  "equipamentoInicial": { "arma": "arma_espada_reta", "peito": "roupa_tunica", "pes": "roupa_sandalia" }
+  "equipamentoInicial": {
+    "arma": "arma_espada_reta",
+    "peito": "roupa_tunica",
+    "pes": "roupa_sandalia"
+  },
+  "barraInicial": [
+    "#maos",
+    "#arma",
+    "consumivel_pilula_cura",
+    "consumivel_pilula_qi",
+    "talisma_fogo",
+    "talisma_cura",
+    "talisma_protecao",
+    "consumivel_elixir",
+    "consumivel_alimento",
+    "consumivel_antidoto",
+    "item_pesos_treino",
+    "consumivel_pilula_ruptura",
+    null,
+    null,
+    null,
+    null
+  ]
 }

@@ -15,7 +15,9 @@
       "alcance": 14,
       "raio": 0.7,
       "perfura": true,
-      "cor": "#7fe8ff"
+      "cor": "#7fe8ff",
+      "estilo": "espada",
+      "categoria": "ataque"
     },
     "palma_flamejante": {
       "nome": "Palma Flamejante",
@@ -30,7 +32,9 @@
       "raio": 3.2,
       "distancia": 2.2,
       "estado": "queimadura",
-      "cor": "#ff7a2a"
+      "cor": "#ff7a2a",
+      "estilo": "punho",
+      "categoria": "ataque"
     },
     "lancas_gelo": {
       "nome": "Lanças de Gelo",
@@ -48,7 +52,9 @@
       "alcance": 12,
       "raio": 0.45,
       "estado": "congelamento",
-      "cor": "#bfefff"
+      "cor": "#bfefff",
+      "estilo": "geral",
+      "categoria": "ataque"
     },
     "vortice_sombrio": {
       "nome": "Vórtice Sombrio",
@@ -65,7 +71,9 @@
       "danoPorPulso": 8,
       "intervalo": 0.4,
       "puxao": 4.5,
-      "cor": "#9b5cff"
+      "cor": "#9b5cff",
+      "estilo": "geral",
+      "categoria": "ataque"
     },
     "lotus_cura": {
       "nome": "Lótus Restauradora",
@@ -77,7 +85,9 @@
       "recuperacao": 0.3,
       "tipo": "cura",
       "cura": 38,
-      "cor": "#9dff8a"
+      "cor": "#9dff8a",
+      "estilo": "geral",
+      "categoria": "suporte"
     },
     "passo_vazio": {
       "nome": "Passo do Vazio",
@@ -89,17 +99,107 @@
       "recuperacao": 0,
       "tipo": "voo",
       "custoSalto": 4,
-      "cor": "#9b5cff"
+      "cor": "#9b5cff",
+      "estilo": "geral",
+      "categoria": "mobilidade"
+    },
+    "giro_lamina": {
+      "nome": "Giro da Lâmina",
+      "icone": "tecnica_giro",
+      "elemento": "neutro",
+      "estilo": "espada",
+      "categoria": "ataque",
+      "custoQi": 18,
+      "recarga": 5.0,
+      "preparo": 0.18,
+      "recuperacao": 0.3,
+      "tipo": "area_circular",
+      "dano": 26,
+      "raio": 2.9,
+      "giro": true,
+      "cor": "#e8f6ff"
+    },
+    "estocada_relampago": {
+      "nome": "Estocada Relâmpago",
+      "icone": "tecnica_estocada",
+      "elemento": "raio",
+      "estilo": "espada",
+      "categoria": "esquiva",
+      "custoQi": 12,
+      "recarga": 3.5,
+      "preparo": 0.08,
+      "recuperacao": 0.2,
+      "tipo": "investida",
+      "distancia": 7,
+      "duracao": 0.24,
+      "dano": 28,
+      "cor": "#ffe45a"
+    },
+    "espelho_lamina": {
+      "nome": "Espelho da Lâmina",
+      "icone": "tecnica_contra_ataque",
+      "elemento": "neutro",
+      "estilo": "espada",
+      "categoria": "defesa",
+      "custoQi": 8,
+      "recarga": 2.5,
+      "preparo": 0,
+      "recuperacao": 0,
+      "tipo": "aparo",
+      "janela": 0.35,
+      "dano": 22,
+      "cor": "#bfe6ff"
+    },
+    "punhos_dragao": {
+      "nome": "Punhos do Dragão",
+      "icone": "tecnica_soco",
+      "elemento": "fogo",
+      "estilo": "punho",
+      "categoria": "ataque",
+      "custoQi": 20,
+      "recarga": 7.0,
+      "preparo": 0.1,
+      "recuperacao": 0.95,
+      "tipo": "rajada",
+      "golpes": 8,
+      "intervalo": 0.11,
+      "dano": 7,
+      "alcance": 2.3,
+      "cor": "#ffd27a"
+    },
+    "chute_tornado": {
+      "nome": "Chute Tornado",
+      "icone": "tecnica_chute",
+      "elemento": "vento",
+      "estilo": "punho",
+      "categoria": "ataque",
+      "custoQi": 16,
+      "recarga": 5.0,
+      "preparo": 0.2,
+      "recuperacao": 0.3,
+      "tipo": "area_circular",
+      "dano": 22,
+      "raio": 2.6,
+      "giro": true,
+      "chute": true,
+      "cor": "#9dff8a"
+    },
+    "pele_bronze": {
+      "nome": "Pele de Bronze",
+      "icone": "atributo_resistencia",
+      "elemento": "terra",
+      "estilo": "punho",
+      "categoria": "defesa",
+      "custoQi": 20,
+      "recarga": 10.0,
+      "preparo": 0,
+      "recuperacao": 0,
+      "tipo": "escudo",
+      "duracao": 3.5,
+      "reducao": 0.75,
+      "cor": "#d8a24a"
     }
   },
-  "barraInicial": [
-    "corte_qi",
-    "palma_flamejante",
-    "lancas_gelo",
-    "vortice_sombrio",
-    "lotus_cura",
-    "passo_vazio"
-  ],
   "estados": {
     "queimadura": {
       "nome": "Queimadura",
@@ -175,6 +275,76 @@
         "alcance": 1.7,
         "arco": 1.4,
         "golpe": "gancho"
+      }
+    ]
+  },
+  "conjuntosIniciais": {
+    "espada": {
+      "slots": [
+        "corte_qi",
+        "giro_lamina",
+        "lancas_gelo",
+        "passo_vazio"
+      ],
+      "defesa": "espelho_lamina",
+      "esquiva": "estocada_relampago"
+    },
+    "punhos": {
+      "slots": [
+        "palma_flamejante",
+        "punhos_dragao",
+        "chute_tornado",
+        "lotus_cura"
+      ],
+      "defesa": "pele_bronze",
+      "esquiva": null
+    }
+  },
+  "acoesBasicas": [
+    {
+      "id": "acao_meditar",
+      "nome": "Meditar",
+      "icone": "cultivo_meditacao",
+      "acao": "meditar"
+    },
+    {
+      "id": "acao_correr",
+      "nome": "Correr",
+      "icone": "treino_corrida",
+      "acao": "correr"
+    },
+    {
+      "id": "acao_vortice",
+      "nome": "Passo do Vazio",
+      "icone": "mobilidade_passo_vazio",
+      "tecnica": "passo_vazio"
+    },
+    {
+      "id": "acao_sacar",
+      "nome": "Sacar arma",
+      "icone": "arma_espada_reta",
+      "acao": "sacar"
+    }
+  ],
+  "ataqueBasicoSemArma": {
+    "combo": [
+      {
+        "preparo": 0.1,
+        "ativo": 0.1,
+        "recuperacao": 0.25,
+        "dano": 5,
+        "alcance": 1.5,
+        "arco": 1.6,
+        "golpe": "jab"
+      },
+      {
+        "preparo": 0.12,
+        "ativo": 0.1,
+        "recuperacao": 0.3,
+        "dano": 7,
+        "alcance": 1.5,
+        "arco": 1.6,
+        "golpe": "empurrao"
       }
     ]
   }

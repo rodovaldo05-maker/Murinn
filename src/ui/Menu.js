@@ -4,6 +4,7 @@ import skills from '../data/skills.json';
 import { ITEMS, SLOTS } from '../inventory/Inventory.js';
 import { progressNeeded, realmName, REALMS, STAGES } from '../cultivation/Cultivation.js';
 import { QUESTS } from '../game/Quests.js';
+import { compativel, equiparTecnica, removerTecnica } from '../game/Loadout.js';
 
 const icon = (id) => `icons/${id}.png`;
 
@@ -55,6 +56,10 @@ function describe(item) {
   if (item.tipo === 'material') partes.push('Material de fabricação (profissões: fase 07)');
   if (item.tipo === 'moeda') partes.push('Moeda de troca entre cultivadores');
   if (item.tipo === 'pergaminho') partes.push('Registro da técnica Corte de Qi, já aprendida');
+  if (item.descricao) partes.push(item.descricao);
+  if (e.regeneracao) partes.push(`Regenera ${e.regeneracao[0]} de vida/s por ${e.regeneracao[1]} s`);
+  if (e.escudo) partes.push(`Escudo: -${Math.round(e.escudo[1] * 100)}% de dano por ${e.escudo[0]} s`);
+  if (e.arremesso) partes.push(`Arremesso: ${e.arremesso.dano} de dano e queimadura`);
   return partes.join(' · ');
 }
 
@@ -155,6 +160,12 @@ export class Menu {
       if (item.tipo === 'consumivel') {
         const b = this.h('<button class="btn-ouro">Usar</button>');
         b.onclick = () => { g.useItem(this.selected); this.refresh(); };
+        det.appendChild(b);
+      }
+      if (item.tipo === 'consumivel' || item.tipo === 'treino') {
+        const naBarra = g.state.barra.includes(this.selected);
+        const b = this.h(`<button class="btn-ouro">${naBarra ? 'Tirar da barra' : 'Fixar na barra'}</button>`);
+        b.onclick = () => { g.toggleHotbarItem(this.selected); g.ui.hotbarDirty = true; this.refresh(); };
         det.appendChild(b);
       } else if (item.slot) {
         const b = this.h('<button class="btn-ouro">Equipar</button>');
@@ -266,22 +277,50 @@ export class Menu {
   // ---------------------------------------------------------------- Técnicas
   render_tecnicas() {
     const g = this.game;
-    const wrap = this.h('<div class="tecnicas"><div class="barra-slots"></div><div class="lista"></div></div>');
+    this.conjunto ??= 'espada';
+    this.skillSlot ??= 0;
+    const conj = g.state.conjuntos[this.conjunto];
+    const postura = this.conjunto === 'espada' ? 'arma' : 'punhos';
+    const wrap = this.h(`<div class="tecnicas">
+      <div class="cat-abas"><button data-c="espada" aria-label="Espada"><img src="${icon('arma_espada_reta')}" alt=""></button><button data-c="punhos" aria-label="Punhos"><img src="${icon('tecnica_soco')}" alt=""></button></div>
+      <p class="dica">${this.conjunto === 'espada' ? 'Técnicas usadas segurando a arma.' : 'Técnicas usadas na postura de punhos.'} Técnicas de defesa e de esquiva substituem os botões Defender e Esquivar.</p>
+      <div class="barra-slots"></div><div class="lista"></div></div>`);
+    for (const btn of wrap.querySelectorAll('.cat-abas button')) {
+      btn.classList.toggle('ativa', btn.dataset.c === this.conjunto);
+      btn.onclick = () => { this.conjunto = btn.dataset.c; this.skillSlot = 0; this.refresh(); };
+    }
     const slots = wrap.querySelector('.barra-slots');
-    g.state.barra.forEach((id, i) => {
-      const b = this.h(`<button class="slot ${i === this.skillSlot ? 'selecionada' : ''}"><img src="${icon(skills.tecnicas[id].icone)}" alt=""><span>${i + 1}</span></button>`);
-      b.onclick = () => { this.skillSlot = i; this.refresh(); };
+    const slotBtn = (label, id, key) => {
+      const t = id ? skills.tecnicas[id] : null;
+      const b = this.h(`<button class="slot ${this.skillSlot === key ? 'selecionada' : ''}"><img src="${icon(t ? t.icone : key === 'defesa' ? 'ui_defender' : key === 'esquiva' ? 'treino_corrida' : 'ui_inventario')}" alt="" style="${t ? '' : 'opacity:.3'}"><span>${label}</span></button>`);
+      b.title = t ? `${t.nome} (toque de novo para retirar)` : 'Vazio';
+      b.onclick = () => {
+        if (this.skillSlot === key && id) removerTecnica(g.state, this.conjunto, key);
+        this.skillSlot = key;
+        this.refresh();
+      };
       slots.appendChild(b);
-    });
+    };
+    for (let i = 0; i < 4; i++) slotBtn(String(i + 1), conj.slots[i], i);
+    slotBtn('Def', conj.defesa, 'defesa');
+    slotBtn('Esq', conj.esquiva, 'esquiva');
     const lista = wrap.querySelector('.lista');
-    for (const [id, s] of Object.entries(skills.tecnicas)) {
-      const extra = s.dano ? `Dano ${s.dano}` : s.danoPorPulso ? `${s.danoPorPulso}/pulso por ${s.duracao}s` : s.cura ? `Cura ${s.cura}` : s.tipo === 'voo' ? `saltos entre plataformas · ${s.custoSalto} Qi por salto · impacto ao descer` : `${s.distancia} m`;
-      const row = this.h(`<button class="tecnica"><img src="${icon(s.icone)}" alt=""><div><b>${s.nome}</b><small>Qi ${s.custoQi} · recarga ${s.recarga}s · ${extra}${s.estado ? ` · ${skills.estados[s.estado].nome}` : ''}</small></div><span>${g.state.barra.indexOf(id) >= 0 ? `Slot ${g.state.barra.indexOf(id) + 1}` : ''}</span></button>`);
-      row.onclick = () => { g.assignSkill(this.skillSlot, id); this.refresh(); };
+    const categorias = { ataque: 'Ataque', defesa: 'Defesa (substitui Defender)', esquiva: 'Esquiva (substitui Esquivar)', mobilidade: 'Mobilidade', suporte: 'Suporte' };
+    for (const [id, t] of Object.entries(skills.tecnicas)) {
+      if (!compativel(id, postura)) continue;
+      const extra = t.dano ? `Dano ${t.dano}${t.golpes ? ` ×${t.golpes}` : ''}` : t.danoPorPulso ? `${t.danoPorPulso}/pulso` : t.cura ? `Cura ${t.cura}` : t.tipo === 'voo' ? 'saltos pelo vazio' : t.tipo === 'escudo' ? `-${Math.round(t.reducao * 100)}% dano por ${t.duracao}s` : '';
+      const onde = conj.slots.indexOf(id) >= 0 ? `Slot ${conj.slots.indexOf(id) + 1}` : conj.defesa === id ? 'Defender' : conj.esquiva === id ? 'Esquivar' : '';
+      const row = this.h(`<button class="tecnica"><img src="${icon(t.icone)}" alt=""><div><b>${t.nome}</b><small>${categorias[t.categoria] ?? ''} · ${t.estilo === 'geral' ? 'qualquer postura' : t.estilo} · Qi ${t.custoQi} · recarga ${t.recarga}s${extra ? ` · ${extra}` : ''}</small></div><span>${onde}</span></button>`);
+      row.onclick = () => {
+        const slot = typeof this.skillSlot === 'number' ? this.skillSlot : 0;
+        const r = equiparTecnica(g.state, this.conjunto, id, slot);
+        if (!r.ok) g.toast('Técnica incompatível com esta postura');
+        g.persist();
+        this.refresh();
+      };
       lista.appendChild(row);
     }
     this.body.appendChild(wrap);
-    this.body.appendChild(this.h('<p class="dica">Escolha um slot acima e toque numa técnica para colocá-la nele.</p>'));
   }
 
   // ---------------------------------------------------------------- Missões
@@ -373,7 +412,7 @@ export class Menu {
       <label><input type="checkbox" data-k="efeitosReduzidos"> Reduzir partículas e tremor</label>
       <label><input type="checkbox" data-k="mostrarFps"> Mostrar FPS</label>
       <div class="acoes"><button class="btn-ouro" data-acao="salvar">Salvar agora</button><button class="btn-perigo" data-acao="reset">Apagar progresso</button></div>
-      <p class="dica">Controles no PC: WASD move · mouse esquerdo/J ataca · K defende · Shift esquiva · Espaço pula · R corre · T trava alvo · M medita · 1–6 técnicas · Q/F pílulas · botão direito do mouse gira a câmera · I/Esc menu.</p>
+      <p class="dica">Controles no PC: WASD move · mouse esquerdo/J ataca · K defende · Shift esquiva · Espaço pula · R corre · T trava alvo · M medita · H guarda/saca a arma · 1–4 técnicas · Z X C V B N Q F barra de itens · botão direito do mouse gira a câmera · I/Esc menu.</p>
       <p class="dica">Versão de teste 0.1.0 · save offline no aparelho.</p></div>`);
     for (const input of wrap.querySelectorAll('[data-k]')) {
       const k = input.dataset.k;

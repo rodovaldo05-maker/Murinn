@@ -296,8 +296,30 @@ export class NexusRig {
     }
   }
 
+  /**
+   * Guarda a arma nas costas (bainha diagonal, cabo sobre o ombro direito) ou volta à mão.
+   */
+  holster(onBack) {
+    this.onBack = onBack;
+    if (!this.weapon) return;
+    if (!this.backMount) {
+      this.backMount = this.metricGroup(this.bones.chest);
+      this.backMount.position.set(-0.16, 0.58, -0.3);
+    }
+    if (onBack) {
+      this.backMount.add(this.weapon);
+      this.weapon.quaternion.identity();
+      this.weapon.rotation.set(0, 0, -2.62);
+      this.weapon.position.set(0, 0, 0);
+    } else {
+      this.handR.add(this.weapon);
+      this.weapon.quaternion.copy(this.weaponGrip.q);
+      this.weapon.position.copy(this.weaponGrip.p);
+    }
+  }
+
   setWeapon(kind) {
-    if (this.weapon) this.handR.remove(this.weapon);
+    if (this.weapon) this.weapon.parent?.remove(this.weapon);
     this.weapon = kind ? buildWeapon(kind) : null;
     if (this.weapon) {
       // O cabo cruza o punho: a lâmina sai pelo lado do polegar (+x), seguindo o antebraço (-y)
@@ -306,7 +328,9 @@ export class NexusRig {
       this.weapon.rotation.set(0, 0, 0);
       this.weapon.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
       this.weapon.position.copy(dir).multiplyScalar(-0.05); // centro do cabo no punho
+      this.weaponGrip = { q: this.weapon.quaternion.clone(), p: this.weapon.position.clone() };
       this.handR.add(this.weapon);
+      if (this.onBack) this.holster(true);
     }
   }
 

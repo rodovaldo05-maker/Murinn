@@ -134,43 +134,50 @@ export class HUD {
     esq.append(lista, seta);
     r.appendChild(esq);
 
-    // Inferior central: barra de cultivo + técnicas + pílulas.
+    // Inferior central: barra de cultivo + barra de itens (pílulas, talismãs, treino, arma e mãos).
+    // Tocar na arma ou nas mãos troca a postura; os botões ao redor do ataque mudam junto.
     const base = el('div', 'hud-base');
     base.innerHTML = `
       <div class="barra-cultivo"><img src="${icon('cultivo_dantian')}" alt=""><div class="trilho"><div class="preenche"></div></div><span></span></div>
-      <div class="linha-tecnicas"></div>`;
-    const linha = base.querySelector('.linha-tecnicas');
+      <div class="linha-itens"><button class="seta-barra" aria-label="Página anterior">‹</button><div class="slots-itens"></div><button class="seta-barra" aria-label="Próxima página">›</button></div>
+      <div class="paginas"><i></i><i></i></div>`;
     this.cultBar = base.querySelector('.barra-cultivo');
-    this.potion1 = this.potionButton('consumivel_pilula_cura', 'pocao1');
-    linha.appendChild(this.potion1);
-    this.skillButtons = [];
-    for (let i = 0; i < 6; i++) {
-      const b = el('button', 'slot-tecnica', '<img alt=""><div class="recarga"></div><span class="custo"></span><span class="tecla"></span>');
-      b.querySelector('.tecla').textContent = i + 1;
-      this.bindHold(b, `tec${i + 1}`);
-      linha.appendChild(b);
-      this.skillButtons.push(b);
+    this.hotbarPage = 0;
+    const [prev, next] = base.querySelectorAll('.seta-barra');
+    prev.onclick = () => { this.hotbarPage = (this.hotbarPage + 1) % 2; this.hotbarDirty = true; };
+    next.onclick = () => { this.hotbarPage = (this.hotbarPage + 1) % 2; this.hotbarDirty = true; };
+    this.pageDots = [...base.querySelectorAll('.paginas i')];
+    this.itemButtons = [];
+    const slots = base.querySelector('.slots-itens');
+    for (let i = 0; i < 8; i++) {
+      const btn = el('button', 'slot-item', '<img alt=""><span class="qtd"></span><div class="recarga"></div><span class="tecla"></span>');
+      btn.querySelector('.tecla').textContent = 'ZXCVBNQF'[i];
+      this.bindHold(btn, `item${i + 1}`);
+      slots.appendChild(btn);
+      this.itemButtons.push(btn);
     }
-    this.potion2 = this.potionButton('consumivel_pilula_qi', 'pocao2');
-    linha.appendChild(this.potion2);
+    this.hotbarDirty = true;
     r.appendChild(base);
 
     this.buildJoystick();
 
-    // Grupo de ações (direita inferior).
+    // Grupo de ações (direita inferior), como na referência: ataque grande, técnicas em arco,
+    // defesa e esquiva (substituíveis por técnicas), pular, travar alvo e guardar/sacar.
     const acoes = el('div', 'hud-acoes');
     const mk = (cls, id, action, label, inner = null) => {
-      const b = el('button', `btn-acao ${cls}`, inner ?? `<img src="${icon(id)}" alt="">`);
+      const b = el('button', `btn-acao ${cls}`, inner ?? `<img src="${icon(id)}" alt=""><div class="recarga"></div><span class="custo"></span>`);
       b.setAttribute('aria-label', label);
       this.bindHold(b, action);
       acoes.appendChild(b);
       return b;
     };
-    mk('atacar', 'ui_atacar', 'atacar', 'Atacar');
-    mk('defender', 'ui_defender', 'defender', 'Defender');
-    mk('esquivar', 'mobilidade_passo_vazio', 'esquivar', 'Esquivar', `<img src="${icon('treino_corrida')}" alt="">`);
+    this.attackBtn = mk('atacar', 'ui_atacar', 'atacar', 'Atacar');
+    this.skillButtons = [0, 1, 2, 3].map((i) => mk(`habilidade h${i + 1}`, 'ui_atacar', `hab${i + 1}`, `Técnica ${i + 1}`));
+    this.defendBtn = mk('defender', 'ui_defender', 'defender', 'Defender');
+    this.dashBtn = mk('esquivar', 'treino_corrida', 'esquivar', 'Esquivar');
     mk('pular', 'ui_pular', 'pular', 'Pular');
     this.lockBtn = mk('travar', null, 'travar', 'Travar alvo', '<span class="mira"></span>');
+    this.sheathBtn = mk('sacar', 'arma_espada_reta', 'sacar', 'Guardar ou sacar a arma');
     r.appendChild(acoes);
 
     const correr = el('button', 'btn-correr', `<img src="${icon('treino_corrida')}" alt="">`);
@@ -190,14 +197,6 @@ export class HUD {
       this.game.respawnPlayer();
     };
     r.appendChild(this.death);
-  }
-
-  potionButton(itemId, action) {
-    const b = el('button', 'slot-pocao', `<img src="${icon(ITEMS[itemId].icone)}" alt=""><span class="qtd"></span><div class="recarga"></div>`);
-    b.setAttribute('aria-label', ITEMS[itemId].nome);
-    b.dataset.item = itemId;
-    this.bindHold(b, action);
-    return b;
   }
 
   /** Pressionar/soltar com toque e mouse, sem disparar o arrasto de câmera. */
@@ -327,7 +326,6 @@ export class HUD {
       this.estados.innerHTML = [...p.statuses.keys()].map((s) => `<img src="${icon(skills.estados[s].icone)}" alt="${s}">`).join('');
       const pend = Object.values(g.state.missoes).some((m) => m.concluida && !m.entregue);
       this.questAlert.style.display = pend ? 'block' : 'none';
-      for (const b of [this.potion1, this.potion2]) b.querySelector('.qtd').textContent = g.countItem(b.dataset.item);
       const f = g.dayTime ?? 0.5;
       const periodo = f < 0.22 || f >= 0.8 ? '☾ Noite' : f < 0.3 ? '☀ Amanhecer' : f < 0.7 ? '☀ Dia' : '☀ Entardecer';
       this.area.querySelector('.hora').textContent = periodo;
@@ -341,24 +339,8 @@ export class HUD {
     const need = progressNeeded(c.reino, c.estagio);
     this.cultBar.querySelector('.preenche').style.transform = `scaleX(${c.progresso / need})`;
 
-    g.state.barra.forEach((id, i) => {
-      const s = skills.tecnicas[id];
-      const b = this.skillButtons[i];
-      if (b.dataset.skill !== id) {
-        b.dataset.skill = id;
-        b.querySelector('img').src = icon(s.icone);
-        b.querySelector('.custo').textContent = s.custoQi;
-        b.setAttribute('aria-label', s.nome);
-      }
-      const cd = p.cooldowns[id] ?? 0;
-      b.querySelector('.recarga').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.72) ${(cd / s.recarga) * 360}deg, transparent 0)` : 'none';
-      b.classList.toggle('sem-qi', p.qi < s.custoQi);
-    });
-    for (const b of [this.potion1, this.potion2]) {
-      const id = b.dataset.item;
-      const cd = p.itemCooldowns[id] ?? 0;
-      b.querySelector('.recarga').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.72) ${(cd / ITEMS[id].recarga) * 360}deg, transparent 0)` : 'none';
-    }
+    this.updateHotbar();
+    this.updateActionButtons();
 
     // Quadro do alvo: travado > atingido recentemente > chefe em combate.
     this.targetT -= dt;
@@ -377,6 +359,93 @@ export class HUD {
     } else this.target.style.display = 'none';
 
     this.drawMinimap();
+  }
+
+  /** Barra de itens: ícone, quantidade, recarga e destaque do que está sendo segurado. */
+  updateHotbar() {
+    const g = this.game;
+    const p = g.player;
+    const barra = g.state.barra;
+    const postura = p.postura;
+    this.pageDots.forEach((d, i) => d.classList.toggle('ativa', i === this.hotbarPage));
+    this.itemButtons.forEach((btn, i) => {
+      const id = barra[this.hotbarPage * 8 + i];
+      const info = g.hotbarInfo(id);
+      if (btn.dataset.id !== String(id) || this.hotbarDirty) {
+        btn.dataset.id = String(id);
+        btn.classList.toggle('vazio', !info);
+        btn.querySelector('img').style.visibility = info ? 'visible' : 'hidden';
+        if (info) btn.querySelector('img').src = icon(info.icone);
+        btn.setAttribute('aria-label', info?.nome ?? 'Vazio');
+      }
+      const qtd = info?.qtd;
+      btn.querySelector('.qtd').textContent = qtd !== undefined ? qtd : '';
+      btn.classList.toggle('segurando', (id === '#arma' && postura === 'arma') || (id === '#maos' && postura === 'punhos') || (id === 'item_pesos_treino' && g.state.pesos));
+      btn.classList.toggle('esgotado', qtd === 0);
+      const cd = info?.item ? p.itemCooldowns[id] ?? 0 : 0;
+      btn.querySelector('.recarga').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.72) ${(cd / (info.item.recarga || 1)) * 360}deg, transparent 0)` : 'none';
+    });
+    this.hotbarDirty = false;
+  }
+
+  /** Botões ao redor do ataque conforme a postura (técnicas equipadas ou ações básicas). */
+  updateActionButtons() {
+    const g = this.game;
+    const p = g.player;
+    const b = p.botoes;
+    const postura = p.postura;
+    const atkIcon = postura === 'arma' ? 'ui_atacar' : postura === 'punhos' ? 'tecnica_soco' : 'ui_interagir';
+    this.setBtnIcon(this.attackBtn, atkIcon);
+    const show = (btn, tecnicaId, fallbackIcon, fallbackLabel) => {
+      const s = tecnicaId ? skills.tecnicas[tecnicaId] : null;
+      this.setBtnIcon(btn, s ? s.icone : fallbackIcon);
+      btn.classList.toggle('tecnica-equipada', !!s);
+      btn.setAttribute('aria-label', s ? s.nome : fallbackLabel);
+      btn.querySelector('.custo').textContent = s ? s.custoQi : '';
+      const cd = s ? p.cooldowns[tecnicaId] ?? 0 : 0;
+      btn.querySelector('.recarga').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.72) ${(cd / s.recarga) * 360}deg, transparent 0)` : 'none';
+      btn.classList.toggle('sem-qi', !!s && p.qi < s.custoQi);
+    };
+    b.slots.forEach((slot, i) => {
+      const btn = this.skillButtons[i];
+      btn.classList.toggle('vazio', !slot);
+      if (!slot) {
+        this.setBtnIcon(btn, null);
+        btn.querySelector('.custo').textContent = '';
+        btn.querySelector('.recarga').style.background = 'none';
+        return;
+      }
+      if (slot.tecnica) show(btn, slot.tecnica);
+      else {
+        const a = slot.acao;
+        const icone = a.acao === 'sacar' ? g.hotbarInfo('#arma')?.icone ?? a.icone : a.icone;
+        if (a.tecnica) show(btn, a.tecnica);
+        else {
+          this.setBtnIcon(btn, icone ?? a.icone);
+          btn.querySelector('.custo').textContent = '';
+          btn.querySelector('.recarga').style.background = 'none';
+          btn.classList.remove('sem-qi', 'tecnica-equipada');
+        }
+        btn.classList.toggle('ativo', (a.acao === 'correr' && p.sprinting) || (a.acao === 'meditar' && p.state === 'meditando'));
+      }
+    });
+    show(this.defendBtn, b.defesa, 'ui_defender', 'Defender');
+    show(this.dashBtn, b.esquiva, 'treino_corrida', 'Esquivar');
+    this.defendBtn.classList.toggle('ativo', p.shieldT > 0 || p.parryT > 0);
+    const arma = g.hotbarInfo('#arma');
+    this.setBtnIcon(this.sheathBtn, arma ? arma.icone : 'ui_atacar');
+    this.sheathBtn.classList.toggle('ativo', postura === 'arma');
+  }
+
+  setBtnIcon(btn, id) {
+    const img = btn.querySelector('img');
+    if (!img) return;
+    const src = id ? icon(id) : '';
+    if (btn.dataset.icon !== src) {
+      btn.dataset.icon = src;
+      img.style.visibility = id ? 'visible' : 'hidden';
+      if (id) img.src = src;
+    }
   }
 
   drawMinimap() {
