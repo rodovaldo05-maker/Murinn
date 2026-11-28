@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — Corpos e animações
+
+### Adicionado
+- **Corpo anatômico novo (BodyRig):** blocos chanfrados, proporções dos 4 biotipos do NEXUS (Padrão, Feminino, Musculoso, Largo), espessura 24% maior que o NEXUS (corpos mais encorpados), peitoral, abdômen, deltoides, bíceps, panturrilhas, mãos com dedos que fecham, rosto, cabelo, pés que ficam planos, luz de contorno e contorno escuro (qualidade média e alta).
+- **Trajes em camadas:** Discípulo, Bandido (colete), Mestre (manto longo), Monge Carmesim e Corpo base; painéis da túnica acompanham as pernas.
+- **Chefes com o corpo do NEXUS:** os 4 corpos-base exportados em GLB (`public/models/`), com cores do traje por região, cabelo e olhos. O Mestre Lâmina Rubra usa o NEXUS Musculoso.
+- **Passo do Vazio (do Vorathys), 50% mais rápido:** saltos em arco entre plataformas de energia, subir com Pular, descer com Defender, pisada que quebra a plataforma e queda com impacto em área. Poses originais por fase (impulso, salto, pouso, pisada, queda, recuperação).
+- **Golpes do Monge Dragão:** combo desarmado (jab, direto, gancho) quando nenhuma arma está equipada, bloqueio de mãos cruzadas, guarda marcial e palma dupla na Palma Flamejante.
+- **Laboratório de Corpos** (`lab.html`, atalho em Configurações): biotipo, traje, pele, poses (inclui as do monge e o Passo do Vazio), vistas, comparação dos 4 biotipos e corpo de chefe NEXUS.
+- Configurações: biotipo, traje e pele do personagem.
+
 ## 0.1.0 — Versão de teste jogável
 
 ### Adicionado

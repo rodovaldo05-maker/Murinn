@@ -1,0 +1,246 @@
+// Laboratório de Corpos: compara biotipos, trajes, peles, poses e vistas do BodyRig.
+import * as THREE from 'three';
+import './lab.css';
+import { BodyRig, OUTFITS, PROFILES, SKINS } from '../render/BodyRig.js';
+import { NexusRig, preloadNexus } from '../render/NexusRig.js';
+import { attackPulse, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
+import { VoidStep } from '../game/VoidStep.js';
+import * as Save from '../persistence/SaveManager.js';
+
+const canvas = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x17141c);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x2a2430, 1.4));
+const key = new THREE.DirectionalLight(0xfff1d6, 2.2);
+key.position.set(-2.5, 4, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = -3;
+key.shadow.camera.right = 3;
+key.shadow.camera.top = 3;
+key.shadow.camera.bottom = -1;
+scene.add(key);
+const back = new THREE.DirectionalLight(0x9fb8ff, 0.9);
+back.position.set(2, 2.5, -3);
+scene.add(back);
+
+// Palco: disco de pedra com anel dourado.
+const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.08, 8), new THREE.MeshLambertMaterial({ color: 0x2c2832, flatShading: true }));
+stage.position.y = -0.04;
+stage.receiveShadow = true;
+scene.add(stage);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.015, 4, 48), new THREE.MeshBasicMaterial({ color: 0xd4a23a }));
+ring.rotation.x = Math.PI / 2;
+scene.add(ring);
+
+const POSES = {
+  a: { nome: 'Pose A', f: () => ({ uaL: [0, 0, 0.32], uaR: [0, 0, -0.32] }) },
+  t: { nome: 'Pose T', f: () => ({ uaL: [0, 0, 1.57], uaR: [0, 0, -1.57], punhoL: 0, punhoR: 0 }) },
+  parado: { nome: 'Guarda', f: (t) => poseIdle(t) },
+  andar: { nome: 'Andar', f: (t) => poseRun(t * 6, 0.55) },
+  correr: { nome: 'Correr', f: (t) => poseRun(t * 9, 1.1) },
+  golpe: { nome: 'Golpe', f: (t) => { const p = (t * 0.9) % 1; return p < 0.4 ? poseStrike('horizontal', 'preparo', p / 0.4) : p < 0.55 ? poseStrike('horizontal', 'ativo', (p - 0.4) / 0.15) : poseStrike('horizontal', 'recuperacao', (p - 0.55) / 0.45); } },
+  defesa: { nome: 'Defesa', f: () => poseDefend() },
+  palma: { nome: 'Palma', f: (t) => poseCast('palma', (t * 0.8) % 1) },
+  meditar: { nome: 'Meditar', f: (t) => poseMeditate(t) },
+  socos: { nome: 'Socos (monge)', f: (t) => { const c = t % 1.8; const i = Math.floor(c / 0.45); const e = attackPulse(c - i * 0.45, 0.2, 0.3); return [posePunch(false, e), posePunch(true, e, true), poseUppercut(e), poseKick(false, e, true)][i]; } },
+  joelhada: { nome: 'Joelhada (monge)', f: (t) => poseKnee(false, attackPulse(t % 0.8, 0.35, 0.4)) },
+  palmaMonge: { nome: 'Palma (monge)', f: (t) => poseMonkPalm(Math.min(1, (t % 1.4) / 0.5)) },
+  guarda: { nome: 'Guarda (monge)', f: () => poseMonkGuard() },
+  bloqueio: { nome: 'Bloqueio (monge)', f: () => poseMonkBlock() },
+  vazio: { nome: 'Passo do Vazio', f: (t) => voidPose(t) },
+};
+// Ciclo do Passo do Vazio no laboratório: as poses do VoidStep sem mover o corpo.
+const voidFake = Object.assign(Object.create(VoidStep.prototype), { count: 0, player: { yaw: 0 } });
+const VOID_SEQ = [['activate', 0.213], ['leap', 0.933], ['land', 0.16], ['support', 0.3], ['prepare', 0.16], ['leap', 0.933], ['land', 0.16], ['stomp', 0.32], ['fall', 0.35], ['recover', 0.367]];
+const VOID_TOTAL = VOID_SEQ.reduce((n, [, d]) => n + d, 0);
+function voidPose(t) {
+  let c = t % VOID_TOTAL;
+  for (const [phase, d] of VOID_SEQ) {
+    if (c < d) {
+      voidFake.phase = phase;
+      voidFake.age = c;
+      voidFake.count = Math.floor(t / VOID_TOTAL);
+      voidFake.leap = { duration: d, dir: { length: () => 1, x: 0, z: 1 } };
+      return voidFake.pose();
+    }
+    c -= d;
+  }
+  return {};
+}
+
+const VISTAS = { frente: ['Frente', 0], lado: ['Lado', Math.PI / 2], costas: ['Costas', Math.PI], tres: ['3/4', Math.PI / 4] };
+const SKIN_NAMES = { clara: 'Clara', morena: 'Morena', escura: 'Escura', palida: 'Pálida' };
+
+const saved = Save.load();
+const st = {
+  perfil: saved?.config?.biotipo ?? 'padrao', traje: saved?.config?.traje ?? 'heroi', pele: saved?.config?.pele ?? 'clara',
+  pose: 'a', vista: 'tres', girar: false, juntas: false, comparar: false, nexus: false,
+};
+let bodies = [];
+let yaw = VISTAS.tres[1];
+let pitch = 0.08;
+let dist = 4.2;
+const jointDots = new THREE.Group();
+scene.add(jointDots);
+
+function rebuild() {
+  for (const b of bodies) { scene.remove(b.root); b.dispose(); }
+  const ids = st.comparar ? Object.keys(PROFILES) : [st.perfil];
+  bodies = ids.map((perfil, i) => {
+    const b = st.nexus
+      ? new NexusRig({ perfil, roupa: st.traje === 'base' ? 'mestre' : st.traje, pele: SKINS[st.pele] })
+      : new BodyRig({ perfil, roupa: st.traje, pele: SKINS[st.pele], contorno: true });
+    b.weaponKind = st.traje === 'mestre' ? 'arma_lanca' : 'arma_espada_reta';
+    if (st.traje !== 'base' && st.traje !== 'monge') b.setWeapon(b.weaponKind);
+    b.root.position.x = st.comparar ? (i - (ids.length - 1) / 2) * 0.85 : 0;
+    b.root.traverse((o) => { if (o.isMesh && !o.userData.contorno) o.castShadow = true; });
+    scene.add(b.root);
+    return b;
+  });
+  dist = st.comparar ? 6.2 : 4.2;
+  stage.scale.setScalar(st.comparar ? 2.2 : 1);
+  ring.scale.setScalar(st.comparar ? 2.2 : 1);
+  buildJointDots();
+  measure();
+  renderButtons();
+}
+
+function buildJointDots() {
+  jointDots.clear();
+  jointDots.visible = st.juntas;
+  const mat = new THREE.MeshBasicMaterial({ color: 0x5ff0d8, depthTest: false });
+  const geo = new THREE.OctahedronGeometry(0.022);
+  for (const b of bodies) {
+    for (const [name, j] of Object.entries(b.joints)) {
+      if (!j || /^(dp|dd|po)/.test(name)) continue;
+      const dot = new THREE.Mesh(geo, mat);
+      dot.renderOrder = 10;
+      dot.userData.joint = j;
+      jointDots.add(dot);
+    }
+  }
+}
+
+function measure() {
+  const b = bodies[0];
+  b.apply(POSES.a.f(0), 1, 1000);
+  b.root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(b.root);
+  let tris = 0;
+  for (const b2 of bodies) b2.root.traverse((o) => { if (o.isMesh && !o.userData.contorno) tris += o.geometry.attributes.position.count / 3; });
+  const meshes = bodies.reduce((n, b2) => { let k = 0; b2.root.traverse((o) => { if (o.isMesh && !o.userData.contorno) k++; }); return n + k; }, 0);
+  document.getElementById('medidas').innerHTML = `<b>${(box.max.y - box.min.y).toFixed(2)} m</b> altura · <b>${(box.max.x - box.min.x).toFixed(2)} m</b> ombro a ombro (pose A)<br>${meshes} malhas · ${Math.round(tris).toLocaleString('pt-BR')} triângulos · ${Object.keys(b.joints).length} articulações`;
+}
+
+function options(id, entries, current, onPick) {
+  const box = document.getElementById(id);
+  box.innerHTML = '';
+  for (const [k, label] of entries) {
+    const btn = document.createElement('button');
+    btn.textContent = label;
+    btn.className = k === current ? 'ativo' : '';
+    btn.onclick = () => onPick(k);
+    box.appendChild(btn);
+  }
+}
+
+function renderButtons() {
+  options('perfis', Object.entries(PROFILES).map(([k, p]) => [k, p.nome]), st.comparar ? null : st.perfil, (k) => { st.perfil = k; st.comparar = false; document.getElementById('comparar').checked = false; rebuild(); });
+  options('trajes', Object.entries(OUTFITS).map(([k, o]) => [k, o.nome]), st.traje, (k) => { st.traje = k; rebuild(); });
+  options('peles', Object.entries(SKIN_NAMES), st.pele, (k) => { st.pele = k; rebuild(); });
+  options('poses', Object.entries(POSES).map(([k, p]) => [k, p.nome]), st.pose, (k) => { st.pose = k; renderButtons(); });
+  options('vistas', Object.entries(VISTAS).map(([k, v]) => [k, v[0]]), st.vista, (k) => { st.vista = k; yaw = VISTAS[k][1]; renderButtons(); });
+}
+
+for (const id of ['girar', 'juntas', 'comparar', 'nexus']) {
+  document.getElementById(id).onchange = (e) => {
+    st[id] = e.target.checked;
+    if (id === 'comparar' || id === 'nexus') rebuild();
+    if (id === 'juntas') jointDots.visible = st.juntas;
+  };
+}
+
+document.getElementById('usar').onclick = (e) => {
+  const data = Save.load();
+  if (!data) {
+    e.target.textContent = 'Abra o jogo uma vez antes';
+    return;
+  }
+  data.config = { ...data.config, biotipo: st.perfil, traje: st.traje === 'base' ? 'heroi' : st.traje, pele: st.pele };
+  Save.save(data);
+  e.target.textContent = 'Aplicado! Volte ao jogo';
+};
+
+// Órbita por arrasto e pinça.
+const pointers = new Map();
+let pinch = 0;
+canvas.addEventListener('pointerdown', (e) => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  if (pointers.size === 1) {
+    yaw -= (e.clientX - p.x) * 0.008;
+    pitch = Math.max(-0.4, Math.min(1.1, pitch + (e.clientY - p.y) * 0.005));
+  }
+  p.x = e.clientX;
+  p.y = e.clientY;
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch) dist = Math.max(1.6, Math.min(9, dist * (pinch / d)));
+    pinch = d;
+  }
+});
+const up = (e) => { pointers.delete(e.pointerId); pinch = 0; };
+canvas.addEventListener('pointerup', up);
+canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('wheel', (e) => { dist = Math.max(1.6, Math.min(9, dist * (1 + e.deltaY * 0.001))); }, { passive: true });
+
+function resize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clock = new THREE.Clock();
+let t = 0;
+const tmp = new THREE.Vector3();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+  if (st.girar) yaw += dt * 0.5;
+  const pose = POSES[st.pose].f(t);
+  for (const b of bodies) b.apply(pose, dt, 12);
+  const wide = camera.aspect < 1 ? 1.35 : 1;
+  const ty = st.pose === 'meditar' ? 0.6 : 0.95;
+  for (const b of bodies) {
+    // Golpes do monge são desarmados: guarda a arma enquanto essas poses estão ativas.
+    const want = st.traje === 'base' || st.traje === 'monge' || ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio'].includes(st.pose) ? null : b.weaponKind;
+    if (b.shownWeapon !== want) {
+      b.setWeapon(want);
+      b.shownWeapon = want;
+    }
+  }
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide, ty + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist * wide);
+  camera.lookAt(0, ty, 0);
+  if (jointDots.visible) {
+    for (const d of jointDots.children) d.position.copy(d.userData.joint.getWorldPosition(tmp));
+  }
+  renderer.render(scene, camera);
+}
+
+await preloadNexus();
+rebuild();
+frame();
+window.__lab = { st, bodies: () => bodies, rebuild };

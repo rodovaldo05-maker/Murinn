@@ -1,19 +1,27 @@
 // Jogador: locomoção, combo de espada, defesa, esquiva, técnicas, meditação, fôlego e Qi.
 import { Actor } from './Actor.js';
-import { PALETTES, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../render/VoxelRig.js';
+import { VoidStep } from './VoidStep.js';
+import { BodyRig, SKINS } from '../render/BodyRig.js';
+import { attackPulse, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
 import { clamp } from '../core/Rng.js';
 
-const COMBO = skills.ataqueBasico.combo;
+const COMBO_ARMA = skills.ataqueBasico.combo;
+const COMBO_MAOS = skills.ataqueDesarmado.combo;
 const WALK = 4.2;
 const SPRINT = 7.2;
 const JUMP = 8.2;
 
+export function playerBody(game) {
+  const c = game.state.config;
+  return { perfil: c.biotipo ?? 'padrao', roupa: c.traje ?? 'heroi', pele: SKINS[c.pele ?? 'clara'] };
+}
+
 export class Player extends Actor {
   constructor(game, pos) {
-    super(game, { name: 'Discípulo', team: 'jogador', palette: PALETTES.heroi, pos, hpMax: 100 });
+    super(game, { name: 'Discípulo', team: 'jogador', body: playerBody(game), pos, hpMax: 100 });
     this.qi = 80;
     this.folego = 100;
     this.folegoDelay = 0;
@@ -50,8 +58,25 @@ export class Player extends Actor {
     this.rig.setWeapon(this.game.state.inventario.equipado.arma);
   }
 
+  /** Reconstrói o corpo após trocar biotipo, traje ou pele nas configurações. */
+  rebuildBody() {
+    const scene = this.game.renderer.scene;
+    const old = this.rig;
+    this.rig = new BodyRig({ ...playerBody(this.game), contorno: this.game.renderer.qualityName !== 'baixo' });
+    this.rig.root.position.copy(old.root.position);
+    this.rig.root.rotation.copy(old.root.rotation);
+    scene.remove(old.root);
+    old.dispose();
+    scene.add(this.rig.root);
+    this.rig.setWeapon(this.game.state.inventario.equipado.arma);
+  }
+
+  get armed() {
+    return !!this.game.state.inventario.equipado.arma;
+  }
+
   get busy() {
-    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto'].includes(this.state);
+    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio'].includes(this.state);
   }
 
   update(dt, input, cam) {
@@ -71,7 +96,26 @@ export class Player extends Actor {
     const mag = Math.hypot(mv.x, mv.y);
 
     if (this.state === 'morto') {
+      if (this.voidStep) {
+        this.voidStep.finish();
+        this.voidStep = null;
+      }
       this.physicsMove(dt, 0, 0);
+      return;
+    }
+
+    // Passo do Vazio: o VoidStep controla posição e pose; só a própria técnica (descer) e pílulas valem.
+    if (this.state === 'vazio' && this.voidStep) {
+      for (let i = 1; i <= 6; i++) if (input.consume(`tec${i}`) && this.game.state.barra[i - 1] === 'passo_vazio') this.voidStep.requestLand();
+      if (input.consume('pocao1')) this.game.useItem('consumivel_pilula_cura');
+      if (input.consume('pocao2')) this.game.useItem('consumivel_pilula_qi');
+      const dir = mag > 0.15 ? { x: wx / mag, z: wz / mag } : { x: 0, z: 0 };
+      this.speedNow = 0;
+      if (!this.voidStep.update(dt, dir, input)) {
+        this.voidStep = null;
+        this.vy = 0;
+        this.setState('livre');
+      }
       return;
     }
 
@@ -211,6 +255,7 @@ export class Player extends Actor {
       this.attack.queued = true;
       return;
     }
+    const COMBO = this.armed ? COMBO_ARMA : COMBO_MAOS;
     const idx = this.comboWindow > 0 ? (this.comboIdx + 1) % COMBO.length : 0;
     this.comboIdx = idx;
     const lock = this.game.cameraRig.lockTarget ?? this.game.autoTarget(4);
@@ -228,13 +273,22 @@ export class Player extends Actor {
       a.t = 0;
       a.attackId = this.game.combat.hits.newAttack();
       const golpe = d.golpe;
+      if (!this.armed) {
+        // Golpe de mão: rastro curto dourado na altura do punho (estilo Monge Dragão).
+        this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.25, z: this.pos.z }, this.yaw, 0xffd27a, 0.6, d.alcance, golpe === 'gancho' ? 1.2 : 0);
+        this.game.audio.play('golpe');
+        this.push.x += Math.sin(this.yaw) * 2.5;
+        this.push.z += Math.cos(this.yaw) * 2.5;
+      }
       const tilt = golpe === 'estocada' ? 0 : golpe === 'reverso' ? 0.25 : -0.2;
       const arc = golpe === 'estocada' ? 0.7 : 2.4;
-      this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.15, z: this.pos.z }, this.yaw, 0xe8f6ff, arc, d.alcance + this.stats.alcance, tilt);
-      this.game.audio.play('golpe');
-      // Passo à frente durante o golpe.
-      this.push.x += Math.sin(this.yaw) * 3.5;
-      this.push.z += Math.cos(this.yaw) * 3.5;
+      if (this.armed) {
+        this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.15, z: this.pos.z }, this.yaw, 0xe8f6ff, arc, d.alcance + this.stats.alcance, tilt);
+        this.game.audio.play('golpe');
+        // Passo à frente durante o golpe.
+        this.push.x += Math.sin(this.yaw) * 3.5;
+        this.push.z += Math.cos(this.yaw) * 3.5;
+      }
     }
     if (a.phase === 'ativo') {
       this.game.combat.meleeSweep(this, a.attackId, {
@@ -263,7 +317,16 @@ export class Player extends Actor {
   tryCast(skillId) {
     const s = skills.tecnicas[skillId];
     if (!s) return;
+    if (s.tipo === 'voo' && this.voidStep) {
+      this.voidStep.requestLand();
+      return;
+    }
+    if (this.state === 'vazio') return;
     if ((this.cooldowns[skillId] ?? 0) > 0) return;
+    if (s.tipo === 'voo' && !this.ch.grounded) {
+      this.game.toast('Toque o solo antes do Passo do Vazio');
+      return;
+    }
     if (this.qi < s.custoQi) {
       this.game.toast('Qi insuficiente');
       return;
@@ -272,8 +335,14 @@ export class Player extends Actor {
     this.cooldowns[skillId] = s.recarga;
     const lock = this.game.cameraRig.lockTarget ?? this.game.autoTarget(14);
     if (lock && s.tipo !== 'teleporte' && s.tipo !== 'cura') this.yaw = Math.atan2(lock.x - this.pos.x, lock.z - this.pos.z);
-    this.cast = { id: skillId, data: s, released: false };
     this.attack = null;
+    if (s.tipo === 'voo') {
+      this.voidStep = new VoidStep(this);
+      this.setState('vazio');
+      this.game.events.emit('TechniqueStarted', this.id, { skillId });
+      return;
+    }
+    this.cast = { id: skillId, data: s, released: false };
     this.setState('tecnica');
     this.game.events.emit('TechniqueStarted', this.id, { skillId });
   }
@@ -292,7 +361,7 @@ export class Player extends Actor {
 
   onHit(attacker, dano) {
     if (this.state === 'meditando') this.setState('livre');
-    if (this.state !== 'defesa' && this.state !== 'morto') {
+    if (this.state !== 'defesa' && this.state !== 'morto' && this.state !== 'vazio') {
       this.attack = null;
       this.cast = null;
       this.setState('atingido');
@@ -323,19 +392,31 @@ export class Player extends Actor {
     switch (this.state) {
       case 'morto': pose = poseDead(); break;
       case 'meditando': pose = poseMeditate(this.animT); break;
-      case 'defesa': pose = poseDefend(); break;
+      case 'vazio': pose = this.voidStep ? this.voidStep.pose() : poseIdle(this.animT); break;
+      case 'defesa': pose = this.armed ? poseDefend() : poseMonkBlock(); break;
       case 'esquiva': pose = poseDash(this.stateT); break;
       case 'atingido': pose = poseHurt(); break;
-      case 'tecnica': pose = poseCast(this.cast?.data.tipo, clamp(this.stateT / (this.cast?.data.preparo || 0.1), 0, 1)); break;
+      case 'tecnica': {
+        const k = clamp(this.stateT / (this.cast?.data.preparo || 0.1), 0, 1);
+        // Palma Flamejante usa a palma dupla do Monge Dragão.
+        pose = this.cast?.data.tipo === 'area_frontal' ? poseMonkPalm(k < 1 ? k * 0.3 : 0.3 + Math.min(1, (this.stateT - this.cast.data.preparo) / 0.12) * 0.7) : poseCast(this.cast?.data.tipo, k);
+        break;
+      }
       case 'ataque': {
         const dur = p.phase === 'preparo' ? p.data.preparo : p.phase === 'ativo' ? p.data.ativo : p.data.recuperacao;
-        pose = poseStrike(p.data.golpe, p.phase, clamp(p.t / dur, 0, 1));
+        if (this.armed) pose = poseStrike(p.data.golpe, p.phase, clamp(p.t / dur, 0, 1));
+        else {
+          // Tempo total do golpe e pulso centrado no início da fase ativa (attackPulse do monge).
+          const total = p.phase === 'preparo' ? p.t : p.phase === 'ativo' ? p.data.preparo + p.t : p.data.preparo + p.data.ativo + p.t;
+          const e = attackPulse(total, p.data.preparo + p.data.ativo * 0.5, (p.data.preparo + p.data.ativo) * 1.6);
+          pose = p.data.golpe === 'jab' ? posePunch(false, e) : p.data.golpe === 'direto' ? posePunch(true, e, true) : poseUppercut(e);
+        }
         break;
       }
       default:
         if (!this.ch.grounded) pose = poseAir(this.vy);
         else if ((this.speedNow ?? 0) > 0.5) pose = poseRun(this.runPhase, Math.min(1.2, this.speedNow / WALK));
-        else pose = poseIdle(this.animT);
+        else pose = this.armed ? poseIdle(this.animT) : poseMonkGuard();
     }
     const fast = this.state === 'ataque' && p?.phase === 'ativo' ? 40 : this.state === 'ataque' ? 22 : 14;
     this.rig.apply(pose, dt, fast);

@@ -1,6 +1,7 @@
 // Orquestra simulação (passo fixo de 1/60 s), renderização interpolada, regras e salvamento.
 import * as THREE from 'three';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
+import { preloadNexus } from '../render/NexusRig.js';
 import { Renderer } from '../render/Renderer.js';
 import { Vfx } from '../render/Vfx.js';
 import { Arena } from '../world/Arena.js';
@@ -26,7 +27,7 @@ const MAX_SUBSTEPS = 4;
 
 export class Game {
   static async create(canvas, ui) {
-    const physics = await PhysicsWorld.create();
+    const [physics] = await Promise.all([PhysicsWorld.create(), preloadNexus(['musculoso'])]);
     return new Game(canvas, ui, physics);
   }
 
@@ -83,7 +84,7 @@ export class Game {
 
   loadState() {
     const saved = Save.load();
-    const config = { qualidade: 'medio', sensibilidade: 1, volume: 0.6, efeitosReduzidos: false, mostrarFps: false };
+    const config = { qualidade: 'medio', sensibilidade: 1, volume: 0.6, efeitosReduzidos: false, mostrarFps: false, biotipo: 'padrao', traje: 'heroi', pele: 'clara' };
     if (saved) {
       // O relógio da simulação recomeça em 0 a cada sessão.
       saved.cultivo.janela = { inicio: 0, ganho: 0 };
@@ -182,6 +183,9 @@ export class Game {
       e.animate(dt);
       e.renderSync(alpha, dt);
     }
+    // Câmera mais aberta durante o Passo do Vazio (como no Vorathys).
+    const wantDist = this.player.state === 'vazio' ? 9 : 6;
+    this.cameraRig.distance += (wantDist - this.cameraRig.distance) * (1 - Math.exp(-4 * dt));
     this.cameraRig.update(dt, this.player.rig.root.position, look, this.player.ch.collider);
     this.renderer.follow(this.player.pos, this.time);
     this.arena.update(this.time);
@@ -434,6 +438,7 @@ export class Game {
     if (key === 'sensibilidade') this.input.sensitivity = value;
     if (key === 'volume') this.audio.setVolume(value);
     if (key === 'efeitosReduzidos') this.vfx.reduced = value;
+    if (key === 'biotipo' || key === 'traje' || key === 'pele') this.player.rebuildBody();
     this.persist();
   }
 

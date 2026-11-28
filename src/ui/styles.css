@@ -281,3 +281,4 @@ img { pointer-events: none; }
 .config label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; min-height: 44px; }
 .config select, .config input[type=range] { width: 220px; min-height: 36px; background: #120f16; color: var(--texto); border: 1px solid var(--ouro); }
 .config input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ouro); }
+.link-lab { text-decoration: none; text-align: center; display: grid; place-items: center; }

@@ -275,7 +275,7 @@ export class Menu {
     });
     const lista = wrap.querySelector('.lista');
     for (const [id, s] of Object.entries(skills.tecnicas)) {
-      const extra = s.dano ? `Dano ${s.dano}` : s.danoPorPulso ? `${s.danoPorPulso}/pulso por ${s.duracao}s` : s.cura ? `Cura ${s.cura}` : `${s.distancia} m`;
+      const extra = s.dano ? `Dano ${s.dano}` : s.danoPorPulso ? `${s.danoPorPulso}/pulso por ${s.duracao}s` : s.cura ? `Cura ${s.cura}` : s.tipo === 'voo' ? `saltos entre plataformas · ${s.custoSalto} Qi por salto · impacto ao descer` : `${s.distancia} m`;
       const row = this.h(`<button class="tecnica"><img src="${icon(s.icone)}" alt=""><div><b>${s.nome}</b><small>Qi ${s.custoQi} · recarga ${s.recarga}s · ${extra}${s.estado ? ` · ${skills.estados[s.estado].nome}` : ''}</small></div><span>${g.state.barra.indexOf(id) >= 0 ? `Slot ${g.state.barra.indexOf(id) + 1}` : ''}</span></button>`);
       row.onclick = () => { g.assignSkill(this.skillSlot, id); this.refresh(); };
       lista.appendChild(row);
@@ -362,6 +362,10 @@ export class Menu {
     const g = this.game;
     const cfg = g.state.config;
     const wrap = this.h(`<div class="config">
+      <label>Biotipo do personagem <select data-k="biotipo"><option value="padrao">Padrão</option><option value="feminino">Feminino</option><option value="musculoso">Musculoso</option><option value="largo">Largo</option></select></label>
+      <label>Traje <select data-k="traje"><option value="heroi">Discípulo</option><option value="monge">Monge Carmesim</option><option value="bandido">Bandido</option><option value="mestre">Mestre</option></select></label>
+      <label>Pele <select data-k="pele"><option value="clara">Clara</option><option value="morena">Morena</option><option value="escura">Escura</option><option value="palida">Pálida</option></select></label>
+      <a class="btn-ouro link-lab" href="./lab.html">Abrir o Laboratório de Corpos</a>
       <label>Qualidade gráfica <select data-k="qualidade"><option value="baixo">Baixa</option><option value="medio">Média</option><option value="alto">Alta</option></select></label>
       <label>Sensibilidade da câmera <input type="range" min="0.3" max="2.5" step="0.1" data-k="sensibilidade"></label>
       <label>Volume <input type="range" min="0" max="1" step="0.05" data-k="volume"></label>

@@ -1,17 +1,18 @@
 // Inimigos com IA de estados: patrulha, perseguição, preparo telegrafado, golpe, recuperação.
 import { Actor } from './Actor.js';
-import { PALETTES, poseDead, poseHurt, poseIdle, poseRun, poseStrike } from '../render/VoxelRig.js';
+import { poseDead, poseHurt, poseIdle, poseRun, poseStrike } from '../animation/Poses.js';
+import { SKINS } from '../render/BodyRig.js';
 import { clamp } from '../core/Rng.js';
 
 const TYPES = {
   bandido: {
-    name: 'Bandido da Estrada', palette: PALETTES.bandido, scale: 1, hpMax: 90, ataque: 9, defesa: 2,
+    name: 'Bandido da Estrada', body: () => ({ perfil: Math.random() < 0.5 ? 'largo' : 'padrao', roupa: 'bandido', pele: Math.random() < 0.5 ? SKINS.morena : SKINS.clara }), scale: 1, hpMax: 90, ataque: 9, defesa: 2,
     velocidade: 3.6, visao: 13, alcance: 1.9, dano: 11, preparo: 0.55, recuperacao: 0.7, respawn: 9,
     progresso: 6, desafio: 1, arma: 'arma_sabre',
     saque: [['recurso_ervas', 1, 0.6], ['item_pedras_espirituais', 8, 1], ['consumivel_pilula_cura', 1, 0.25]],
   },
   chefe: {
-    name: 'Mestre Bandido Lâmina Rubra', palette: PALETTES.mestre, scale: 1.35, hpMax: 650, ataque: 16, defesa: 8,
+    name: 'Mestre Bandido Lâmina Rubra', body: () => ({ nexus: true, perfil: 'musculoso', roupa: 'mestre', pele: SKINS.morena }), scale: 1.3, hpMax: 650, ataque: 16, defesa: 8,
     velocidade: 3.9, visao: 15, alcance: 2.5, dano: 18, preparo: 0.5, recuperacao: 0.6, respawn: 40,
     progresso: 40, desafio: 1.6, arma: 'arma_lanca', chefe: true,
     saque: [['consumivel_pilula_ruptura', 1, 1], ['item_pedras_espirituais', 80, 1], ['consumivel_elixir', 1, 1]],
@@ -22,7 +23,7 @@ export class Enemy extends Actor {
   constructor(game, type, spawn) {
     const def = TYPES[type];
     super(game, {
-      name: def.name, team: 'inimigo', palette: def.palette, scale: def.scale,
+      name: def.name, team: 'inimigo', body: def.body(), scale: def.scale,
       pos: { x: spawn[0], y: 0, z: spawn[1] }, hpMax: def.hpMax, defesa: def.defesa, ataque: def.ataque,
     });
     this.type = type;
