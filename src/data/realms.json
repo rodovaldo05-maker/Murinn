@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "estagiosPorReino": 9,
+  "reinos": [
+    { "id": "refinamento_corporal", "nome": "Refinamento Corporal", "etapa": "Mortal" },
+    { "id": "despertar_qi", "nome": "Despertar do Qi", "etapa": "Mortal" },
+    { "id": "condensacao_qi", "nome": "Condensação do Qi", "etapa": "Mortal" },
+    { "id": "abertura_meridianos", "nome": "Abertura dos Meridianos", "etapa": "Mortal" },
+    { "id": "fundacao", "nome": "Estabelecimento da Fundação", "etapa": "Mortal" },
+    { "id": "mestre_marcial", "nome": "Mestre Marcial", "etapa": "Marcial" },
+    { "id": "grao_mestre", "nome": "Grão-Mestre", "etapa": "Marcial" },
+    { "id": "nucleo_espiritual", "nome": "Núcleo Espiritual", "etapa": "Marcial" },
+    { "id": "nucleo_dourado", "nome": "Núcleo Dourado", "etapa": "Marcial" },
+    { "id": "alma_nascente", "nome": "Alma Nascente", "etapa": "Marcial" },
+    { "id": "transformacao_espiritual", "nome": "Transformação Espiritual", "etapa": "Transcendente" },
+    { "id": "transcendencia_marcial", "nome": "Transcendência Marcial", "etapa": "Transcendente" },
+    { "id": "dominio_celestial", "nome": "Domínio Celestial", "etapa": "Transcendente" },
+    { "id": "soberano_celestial", "nome": "Soberano Celestial", "etapa": "Transcendente" },
+    { "id": "ascensao_imortal", "nome": "Ascensão Imortal", "etapa": "Transcendente" },
+    { "id": "imortal_terreno", "nome": "Imortal Terreno", "etapa": "Imortal" },
+    { "id": "imortal_celestial", "nome": "Imortal Celestial", "etapa": "Imortal" },
+    { "id": "rei_imortal", "nome": "Rei Imortal", "etapa": "Imortal" },
+    { "id": "imperador_imortal", "nome": "Imperador Imortal", "etapa": "Imortal" },
+    { "id": "ancestral_imortal", "nome": "Ancestral Imortal", "etapa": "Imortal" },
+    { "id": "semideus", "nome": "Semideus", "etapa": "Divina" },
+    { "id": "deus_marcial", "nome": "Deus Marcial", "etapa": "Divina" },
+    { "id": "soberano_divino", "nome": "Soberano Divino", "etapa": "Divina" },
+    { "id": "ancestral_primordial", "nome": "Ancestral Primordial", "etapa": "Divina" },
+    { "id": "transcendencia_absoluta", "nome": "Transcendência Absoluta", "etapa": "Divina" }
+  ]
+}

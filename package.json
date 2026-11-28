@@ -1,0 +1,27 @@
+{
+  "name": "murim",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MURIM — RPG de cultivo Murim em voxel 3D (fatia de teste)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "assets": "python3 -I tools/preparar_assets_web.py",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.0.1",
+    "@capacitor/core": "7.0.1",
+    "@dimforge/rapier3d-compat": "0.14.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.0.1",
+    "vite": "6.0.7",
+    "vitest": "2.1.8"
+  }
+}

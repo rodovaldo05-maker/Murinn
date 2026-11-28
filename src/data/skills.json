@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "tecnicas": {
+    "corte_qi": {
+      "nome": "Corte de Qi", "icone": "tecnica_corte", "elemento": "neutro",
+      "custoQi": 15, "recarga": 2.0, "preparo": 0.12, "recuperacao": 0.25,
+      "tipo": "projetil", "dano": 22, "velocidade": 18, "alcance": 14, "raio": 0.7, "perfura": true, "cor": "#7fe8ff"
+    },
+    "palma_flamejante": {
+      "nome": "Palma Flamejante", "icone": "elemento_fogo", "elemento": "fogo",
+      "custoQi": 25, "recarga": 6.0, "preparo": 0.3, "recuperacao": 0.35,
+      "tipo": "area_frontal", "dano": 34, "raio": 3.2, "distancia": 2.2, "estado": "queimadura", "cor": "#ff7a2a"
+    },
+    "lancas_gelo": {
+      "nome": "Lanças de Gelo", "icone": "elemento_gelo", "elemento": "gelo",
+      "custoQi": 20, "recarga": 5.0, "preparo": 0.2, "recuperacao": 0.3,
+      "tipo": "leque", "quantidade": 3, "abertura": 0.35, "dano": 14, "velocidade": 16, "alcance": 12, "raio": 0.45, "estado": "congelamento", "cor": "#bfefff"
+    },
+    "vortice_sombrio": {
+      "nome": "Vórtice Sombrio", "icone": "elemento_trevas", "elemento": "trevas",
+      "custoQi": 35, "recarga": 12.0, "preparo": 0.35, "recuperacao": 0.4,
+      "tipo": "campo", "distancia": 6, "raio": 4, "duracao": 2.4, "danoPorPulso": 8, "intervalo": 0.4, "puxao": 4.5, "cor": "#9b5cff"
+    },
+    "lotus_cura": {
+      "nome": "Lótus Restauradora", "icone": "estado_cura", "elemento": "luz",
+      "custoQi": 30, "recarga": 10.0, "preparo": 0.4, "recuperacao": 0.3,
+      "tipo": "cura", "cura": 38, "cor": "#9dff8a"
+    },
+    "passo_vazio": {
+      "nome": "Passo do Vazio", "icone": "mobilidade_passo_vazio", "elemento": "espaco",
+      "custoQi": 12, "recarga": 3.0, "preparo": 0.05, "recuperacao": 0.15,
+      "tipo": "teleporte", "distancia": 6, "cor": "#c58bff"
+    }
+  },
+  "barraInicial": ["corte_qi", "palma_flamejante", "lancas_gelo", "vortice_sombrio", "lotus_cura", "passo_vazio"],
+  "estados": {
+    "queimadura": { "nome": "Queimadura", "icone": "estado_queimadura", "duracao": 3, "danoPorSegundo": 5 },
+    "congelamento": { "nome": "Congelamento", "icone": "estado_congelamento", "duracao": 2.5, "lentidao": 0.5 }
+  },
+  "ataqueBasico": {
+    "combo": [
+      { "preparo": 0.10, "ativo": 0.12, "recuperacao": 0.22, "dano": 10, "alcance": 1.9, "arco": 1.9, "golpe": "horizontal" },
+      { "preparo": 0.08, "ativo": 0.12, "recuperacao": 0.22, "dano": 12, "alcance": 1.9, "arco": 1.9, "golpe": "reverso" },
+      { "preparo": 0.16, "ativo": 0.14, "recuperacao": 0.38, "dano": 20, "alcance": 2.2, "arco": 1.2, "golpe": "estocada" }
+    ],
+    "janelaCombo": 0.35,
+    "bufferEntrada": 0.12
+  }
+}

@@ -1,0 +1,446 @@
+// Orquestra simulação (passo fixo de 1/60 s), renderização interpolada, regras e salvamento.
+import * as THREE from 'three';
+import { PhysicsWorld } from '../physics/PhysicsWorld.js';
+import { Renderer } from '../render/Renderer.js';
+import { Vfx } from '../render/Vfx.js';
+import { Arena } from '../world/Arena.js';
+import { CameraRig } from '../camera/CameraRig.js';
+import { InputRouter } from '../input/InputRouter.js';
+import { EventBus } from '../core/EventBus.js';
+import { createRng } from '../core/Rng.js';
+import { AudioBus } from '../audio/AudioBus.js';
+import { Player } from './Player.js';
+import { Enemy } from './Enemy.js';
+import { Dummy } from './Actor.js';
+import { Combat } from './Combat.js';
+import { QUESTS, advance, claim, createQuestState } from './Quests.js';
+import {
+  attemptBreakthrough, breakthroughChance, createCultivationState, decayRepetitions, gainProgress, realmName,
+} from '../cultivation/Cultivation.js';
+import { ITEMS, addItem, countItem, createInventory, equip, removeItem, unequip } from '../inventory/Inventory.js';
+import * as Save from '../persistence/SaveManager.js';
+import skills from '../data/skills.json';
+
+const STEP = 1 / 60;
+const MAX_SUBSTEPS = 4;
+
+export class Game {
+  static async create(canvas, ui) {
+    const physics = await PhysicsWorld.create();
+    return new Game(canvas, ui, physics);
+  }
+
+  constructor(canvas, ui, physics) {
+    this.ui = ui;
+    this.physics = physics;
+    this.events = new EventBus();
+    this.rng = createRng(Date.now() & 0xffff);
+    this.state = this.loadState();
+    this.renderer = new Renderer(canvas, this.state.config.qualidade);
+    this.vfx = new Vfx(this.renderer.scene, this.renderer.camera, ui.numbersLayer, this.renderer.quality.particles);
+    this.vfx.reduced = this.state.config.efeitosReduzidos;
+    this.audio = new AudioBus();
+    this.audio.setVolume(this.state.config.volume);
+    this.input = new InputRouter(canvas);
+    this.input.sensitivity = this.state.config.sensibilidade;
+    this.arena = new Arena(this.renderer.scene, physics);
+    this.cameraRig = new CameraRig(this.renderer.camera, physics);
+    this.combat = new Combat(this);
+
+    const [sx, sz] = this.state.pos ?? this.arena.spawn;
+    this.player = new Player(this, { x: sx, y: 0.2, z: sz });
+    this.dummies = this.arena.dummySpots.map(([x, z]) => new Dummy(this, x, z));
+    this.enemies = [
+      ...this.arena.enemySpots.map((s) => new Enemy(this, 'bandido', s)),
+      new Enemy(this, 'chefe', this.arena.bossSpot),
+    ];
+    this.boss = this.enemies[this.enemies.length - 1];
+
+    this.time = 0;
+    this.acc = 0;
+    this.last = performance.now();
+    this.paused = false;
+    this.menuOpen = false;
+    this.saveTimer = 0;
+    this.fps = 0;
+    this.frameCount = 0;
+    this.fpsTimer = 0;
+    this.lastStage = `${this.state.cultivo.reino}-${this.state.cultivo.estagio}`;
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.persist();
+        this.audio.suspend();
+      } else {
+        this.audio.resume();
+        this.last = performance.now();
+        this.acc = 0;
+      }
+    });
+    window.addEventListener('resize', () => this.renderer.resize());
+    window.addEventListener('pagehide', () => this.persist());
+  }
+
+  loadState() {
+    const saved = Save.load();
+    const config = { qualidade: 'medio', sensibilidade: 1, volume: 0.6, efeitosReduzidos: false, mostrarFps: false };
+    if (saved) {
+      // O relógio da simulação recomeça em 0 a cada sessão.
+      saved.cultivo.janela = { inicio: 0, ganho: 0 };
+      return {
+        ...saved,
+        config: { ...config, ...saved.config },
+        afinidades: saved.afinidades ?? {},
+        missoes: { ...createQuestState(), ...saved.missoes },
+      };
+    }
+    return {
+      cultivo: createCultivationState(),
+      inventario: createInventory(),
+      missoes: createQuestState(),
+      barra: [...skills.barraInicial],
+      afinidades: {},
+      config,
+      pos: null,
+    };
+  }
+
+  persist() {
+    this.state.pos = [this.player.pos.x, this.player.pos.z];
+    this.state.vitais = { hp: this.player.hp, qi: this.player.qi };
+    return Save.save(this.state);
+  }
+
+  start() {
+    if (this.state.vitais) {
+      this.player.hp = Math.max(1, Math.min(this.player.hpMax, this.state.vitais.hp));
+      this.player.qi = Math.min(this.player.stats.qiMax, this.state.vitais.qi);
+    }
+    const loop = (now) => {
+      requestAnimationFrame(loop);
+      this.frame(now);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  frame(now) {
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    if (dt > 0.25) dt = 0.25; // retomada após suspensão: sem acelerar a simulação
+    if (!this.paused && !this.menuOpen) {
+      this.acc += dt;
+      let steps = 0;
+      while (this.acc >= STEP && steps < MAX_SUBSTEPS) {
+        this.tick(STEP);
+        this.acc -= STEP;
+        steps++;
+      }
+      if (steps === MAX_SUBSTEPS) this.acc = 0;
+    }
+    const alpha = this.menuOpen ? 1 : this.acc / STEP;
+    this.renderFrame(dt, alpha);
+
+    this.frameCount++;
+    this.fpsTimer += dt;
+    if (this.fpsTimer >= 0.5) {
+      this.fps = Math.round(this.frameCount / this.fpsTimer);
+      this.frameCount = 0;
+      this.fpsTimer = 0;
+    }
+  }
+
+  tick(dt) {
+    this.time += dt;
+    this.events.tick++;
+    if (this.input.consume('travar')) this.toggleLock();
+    const lock = this.lockEntity;
+    if (lock && (!lock.alive || this.distanceTo(lock) > 20)) this.clearLock();
+    if (this.input.consume('menu')) this.ui.openMenu('bolsa');
+
+    this.player.update(dt, this.input, this.cameraRig);
+    for (const e of this.enemies) e.update(dt);
+    for (const d of this.dummies) d.update(dt);
+    this.combat.update(dt);
+    this.physics.step();
+    this.input.endTick(dt);
+    decayRepetitions(this.state.cultivo, dt * 0.2);
+
+    if (!this.player.alive && this.player.state === 'morto' && !this.ui.deathShown) this.ui.showDeath();
+
+    this.saveTimer += dt;
+    if (this.saveTimer >= 20) {
+      this.saveTimer = 0;
+      this.persist();
+    }
+  }
+
+  renderFrame(dt, alpha) {
+    const look = this.input.takeLook();
+    this.player.animate(dt);
+    this.player.renderSync(alpha, dt);
+    for (const e of this.enemies) {
+      e.animate(dt);
+      e.renderSync(alpha, dt);
+    }
+    this.cameraRig.update(dt, this.player.rig.root.position, look, this.player.ch.collider);
+    this.renderer.follow(this.player.pos, this.time);
+    this.arena.update(this.time);
+    if (this.player.state === 'meditando' && Math.random() < 0.6) this.vfx.rise(this.player.pos, 0x7fe8ff, 0.7, 1);
+    this.vfx.update(dt);
+    this.renderer.render();
+    this.ui.update(dt);
+  }
+
+  // ---- Regras de jogo chamadas pelas entidades ----------------------------------------------
+
+  distanceTo(a) {
+    return Math.hypot(a.pos.x - this.player.pos.x, a.pos.z - this.player.pos.z);
+  }
+
+  nearestEnemyDistance() {
+    let best = Infinity;
+    for (const e of this.enemies) if (e.alive && (e.state === 'perseguir' || e.state === 'preparar' || e.state === 'golpe')) best = Math.min(best, this.distanceTo(e));
+    return best;
+  }
+
+  /** Alvo mais próximo à frente do jogador (para assistência de mira). */
+  autoTarget(range) {
+    let best = null;
+    let bestScore = Infinity;
+    const p = this.player;
+    for (const t of [...this.enemies.filter((e) => e.alive), ...this.dummies]) {
+      const d = this.distanceTo(t);
+      if (d > range) continue;
+      let ang = Math.atan2(t.pos.x - p.pos.x, t.pos.z - p.pos.z) - p.yaw;
+      ang = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang)));
+      if (ang > 1.3) continue;
+      const score = d + ang * 3;
+      if (score < bestScore) {
+        bestScore = score;
+        best = t.pos;
+      }
+    }
+    return best;
+  }
+
+  toggleLock() {
+    if (this.lockEntity) {
+      this.clearLock();
+      return;
+    }
+    let best = null;
+    let bd = 18;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const d = this.distanceTo(e);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (best) {
+      this.lockEntity = best;
+      this.cameraRig.lockTarget = best.pos;
+      this.ui.setTarget(best);
+    } else this.toast('Nenhum inimigo por perto');
+  }
+
+  clearLock() {
+    this.lockEntity = null;
+    this.cameraRig.lockTarget = null;
+  }
+
+  onPlayerHitLanded(target, dano, fonte) {
+    const c = this.state.cultivo;
+    this.ui.setTarget(target);
+    if (target instanceof Dummy) {
+      gainProgress(c, 'treino_boneco', 1.6, { desafio: 0.6 }, this.time);
+      this.questEvent('boneco');
+    } else {
+      gainProgress(c, `combate_${fonte}`, 3, { desafio: target.def.desafio }, this.time);
+    }
+    if (!fonte.startsWith('golpe') && target instanceof Enemy) this.questEvent('tecnica');
+    const sk = skills.tecnicas[fonte];
+    if (sk) this.state.afinidades[sk.elemento] = Math.min(100, (this.state.afinidades[sk.elemento] ?? 0) + 0.5);
+    this.checkStageChange();
+  }
+
+  onMeditate(dt) {
+    const nearPagoda = Math.hypot(this.player.pos.x - 0, this.player.pos.z - 30) < 14;
+    gainProgress(this.state.cultivo, 'meditacao', 3.2 * dt, { qualidade: nearPagoda ? 1.4 : 1 }, this.time);
+    this.questEvent('meditar', dt);
+    this.checkStageChange();
+  }
+
+  onEnemyKilled(enemy) {
+    const def = enemy.def;
+    gainProgress(this.state.cultivo, `abate_${enemy.type}`, def.progresso, { desafio: def.desafio }, this.time);
+    this.checkStageChange();
+    const ganhos = [];
+    for (const [id, qtd, chance] of def.saque) {
+      if (this.rng.next() <= chance && addItem(this.state.inventario, id, qtd)) ganhos.push(`${ITEMS[id].nome} ×${qtd}`);
+    }
+    if (ganhos.length) {
+      this.toast(`Saque: ${ganhos.join(', ')}`);
+      this.audio.play('item');
+    }
+    this.vfx.burst(enemy.center, 0xd4a23a, 30, 5, { size: 0.15, life: 1, up: 3 });
+    this.questEvent(def.chefe ? 'chefe' : 'bandido');
+    if (this.lockEntity === enemy) this.clearLock();
+    this.events.emit('EnemyDefeated', enemy.id, { tipo: enemy.type });
+  }
+
+  questEvent(evento, qtd = 1) {
+    for (const q of advance(this.state.missoes, evento, qtd)) {
+      this.toast(`Missão concluída: ${q.nome} — resgate a recompensa em Missões`);
+      this.audio.play('item');
+    }
+  }
+
+  claimQuest(id) {
+    const r = claim(this.state.missoes, this.state.inventario, id);
+    if (r.ok) {
+      this.toast(`Recompensa: ${r.recompensa.map(([i, q]) => `${ITEMS[i].nome} ×${q}`).join(', ')}`);
+      this.audio.play('item');
+      this.persist();
+    } else this.toast(r.motivo === 'mochila_cheia' ? 'Mochila cheia' : 'Recompensa indisponível');
+    return r;
+  }
+
+  checkStageChange() {
+    const c = this.state.cultivo;
+    const key = `${c.reino}-${c.estagio}`;
+    if (key !== this.lastStage) {
+      this.lastStage = key;
+      const pct = this.player.hp / this.player.hpMax;
+      this.player.recalcStats();
+      this.player.hp = Math.max(this.player.hp, pct * this.player.hpMax);
+      this.toast(`Avanço! ${realmName(c)}`);
+      this.vfx.ring(this.player.pos, 2.2, 0xffd24a, 1, { grow: false });
+      for (let i = 0; i < 4; i++) this.vfx.rise(this.player.pos, 0xffd24a, 1, 6);
+      this.audio.play('ruptura');
+      this.events.emit('StageAdvanced', this.player.id, { reino: c.reino, estagio: c.estagio });
+      this.persist();
+    }
+    if (c.perfeicao && !this.perfectionWarned) {
+      this.perfectionWarned = true;
+      this.toast('Perfeição alcançada: tente a Ruptura no painel de Cultivo');
+    }
+  }
+
+  breakthroughInfo() {
+    return { chance: breakthroughChance(this.state.cultivo), seguro: this.nearestEnemyDistance() > 15 };
+  }
+
+  /** Ruptura com tribulação visual. A falha é recuperável. */
+  tryBreakthrough() {
+    const c = this.state.cultivo;
+    if (!c.perfeicao) return this.toast('Alcance a perfeição do 9º estágio primeiro');
+    if (this.nearestEnemyDistance() < 15) return this.toast('Afaste-se dos inimigos antes da ruptura');
+    const p = this.player.pos;
+    for (let k = 0; k < 6; k++) {
+      setTimeout(() => {
+        const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.25, 18, 0.25), new THREE.MeshBasicMaterial({ color: 0xc8b0ff }));
+        bolt.position.set(p.x + (Math.random() - 0.5) * 3, 9, p.z + (Math.random() - 0.5) * 3);
+        this.vfx.addTransient(bolt, 0.18, () => {}, [bolt.geometry, bolt.material]);
+        this.cameraRig.shake = 0.3;
+        this.audio.play('impacto');
+      }, k * 220);
+    }
+    setTimeout(() => {
+      const before = c.reino;
+      const r = attemptBreakthrough(c, this.rng);
+      this.perfectionWarned = false;
+      if (r.ok) {
+        this.toast(`RUPTURA! Novo reino: ${realmName(c)}`);
+        if (c.reino > before && c.reino >= 1) this.questEvent('reino');
+        this.player.recalcStats();
+        this.player.hp = this.player.hpMax;
+        this.player.qi = this.player.stats.qiMax;
+      } else {
+        this.toast('A ruptura falhou. A fundação resistiu: estabilidade +10, tente novamente');
+        this.player.takeDamage(Math.round(this.player.hpMax * 0.2));
+      }
+      this.checkStageChange();
+      this.lastStage = `${c.reino}-${c.estagio}`;
+      this.persist();
+      this.ui.refreshMenu();
+    }, 6 * 220 + 200);
+  }
+
+  useItem(id) {
+    const item = ITEMS[id];
+    if (!item || item.tipo !== 'consumivel') return false;
+    if ((this.player.itemCooldowns[id] ?? 0) > 0) return false;
+    if (!this.player.alive) return false;
+    if (!removeItem(this.state.inventario, id, 1)) {
+      this.toast(`Sem ${item.nome}`);
+      return false;
+    }
+    const e = item.efeito;
+    const p = this.player;
+    if (e.vida) p.hp = Math.min(p.hpMax, p.hp + e.vida);
+    if (e.qi) p.qi = Math.min(p.stats.qiMax, p.qi + e.qi);
+    if (e.folego) p.folego = p.stats.folegoMax;
+    if (e.limparEstados) p.statuses.clear();
+    if (e.estabilidade) this.state.cultivo.estabilidade = Math.min(100, this.state.cultivo.estabilidade + e.estabilidade);
+    p.itemCooldowns[id] = item.recarga ?? 1;
+    this.vfx.rise(p.pos, e.qi && !e.vida ? 0x4fb8ff : 0x9dff8a, 0.7, 6);
+    this.audio.play('item');
+    this.events.emit('ItemConsumed', p.id, { id });
+    return true;
+  }
+
+  equipItem(id) {
+    const r = equip(this.state.inventario, id);
+    if (r.ok) {
+      this.player.recalcStats();
+      this.audio.play('ui');
+    } else this.toast(r.motivo === 'mochila_cheia' ? 'Mochila cheia' : 'Não é possível equipar');
+    return r;
+  }
+
+  unequipSlot(slot) {
+    const r = unequip(this.state.inventario, slot);
+    if (r.ok) this.player.recalcStats();
+    else if (r.motivo === 'mochila_cheia') this.toast('Mochila cheia');
+    return r;
+  }
+
+  assignSkill(slotIdx, skillId) {
+    const barra = this.state.barra;
+    const prev = barra.indexOf(skillId);
+    if (prev >= 0) barra[prev] = barra[slotIdx];
+    barra[slotIdx] = skillId;
+    this.persist();
+  }
+
+  countItem(id) {
+    return countItem(this.state.inventario, id);
+  }
+
+  respawnPlayer() {
+    this.player.revive();
+    this.ui.deathShown = false;
+  }
+
+  toast(msg) {
+    this.ui.toast(msg);
+  }
+
+  setConfig(key, value) {
+    this.state.config[key] = value;
+    if (key === 'qualidade') this.renderer.setQuality(value);
+    if (key === 'sensibilidade') this.input.sensitivity = value;
+    if (key === 'volume') this.audio.setVolume(value);
+    if (key === 'efeitosReduzidos') this.vfx.reduced = value;
+    this.persist();
+  }
+
+  resetSave() {
+    Save.clearSave();
+    window.location.reload();
+  }
+}
+
+export { QUESTS };

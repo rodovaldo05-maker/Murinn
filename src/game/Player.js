@@ -1,0 +1,343 @@
+// Jogador: locomoção, combo de espada, defesa, esquiva, técnicas, meditação, fôlego e Qi.
+import { Actor } from './Actor.js';
+import { PALETTES, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../render/VoxelRig.js';
+import skills from '../data/skills.json';
+import { derivedStats } from '../cultivation/Cultivation.js';
+import { equipmentBonus } from '../inventory/Inventory.js';
+import { clamp } from '../core/Rng.js';
+
+const COMBO = skills.ataqueBasico.combo;
+const WALK = 4.2;
+const SPRINT = 7.2;
+const JUMP = 8.2;
+
+export class Player extends Actor {
+  constructor(game, pos) {
+    super(game, { name: 'Discípulo', team: 'jogador', palette: PALETTES.heroi, pos, hpMax: 100 });
+    this.qi = 80;
+    this.folego = 100;
+    this.folegoDelay = 0;
+    this.sprinting = false;
+    this.cooldowns = {};
+    this.itemCooldowns = {};
+    this.comboIdx = 0;
+    this.comboWindow = 0;
+    this.attack = null;
+    this.cast = null;
+    this.dash = null;
+    this.meditateT = 0;
+    this.recalcStats();
+    this.hp = this.stats.vidaMax;
+    this.qi = this.stats.qiMax;
+  }
+
+  recalcStats() {
+    const base = derivedStats(this.game.state.cultivo);
+    const bonus = equipmentBonus(this.game.state.inventario);
+    this.stats = {
+      ...base,
+      ataque: base.ataque + bonus.ataque,
+      defesa: base.defesa + bonus.defesa,
+      qiMax: base.qiMax + bonus.qiMax,
+      agilidade: base.agilidade + bonus.agilidade,
+      alcance: bonus.alcance,
+    };
+    this.hpMax = this.stats.vidaMax;
+    this.hp = Math.min(this.hp, this.hpMax);
+    this.qi = Math.min(this.qi ?? 0, this.stats.qiMax);
+    this.ataque = this.stats.ataque;
+    this.defesa = this.stats.defesa;
+    this.rig.setWeapon(this.game.state.inventario.equipado.arma);
+  }
+
+  get busy() {
+    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto'].includes(this.state);
+  }
+
+  update(dt, input, cam) {
+    this.stateT += dt;
+    this.animT += dt;
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.comboWindow = Math.max(0, this.comboWindow - dt);
+    for (const k of Object.keys(this.cooldowns)) this.cooldowns[k] = Math.max(0, this.cooldowns[k] - dt);
+    for (const k of Object.keys(this.itemCooldowns)) this.itemCooldowns[k] = Math.max(0, this.itemCooldowns[k] - dt);
+    this.tickStatuses(dt);
+
+    const mv = input.moveVector();
+    const f = cam.forward();
+    // Direção no mundo relativa à câmera (direita = perpendicular da frente).
+    let wx = f.x * mv.y - f.z * mv.x;
+    let wz = f.z * mv.y + f.x * mv.x;
+    const mag = Math.hypot(mv.x, mv.y);
+
+    if (this.state === 'morto') {
+      this.physicsMove(dt, 0, 0);
+      return;
+    }
+
+    if (input.consume('correr')) this.sprinting = !this.sprinting;
+    if (input.consume('meditar')) this.toggleMeditation();
+
+    // Meditação: qualquer movimento ou ação interrompe.
+    if (this.state === 'meditando') {
+      if (mag > 0.3 || input.consume('atacar') || input.consume('pular') || input.consume('esquivar')) {
+        this.setState('livre');
+        this.game.toast('Meditação interrompida');
+      } else {
+        this.meditateT += dt;
+        this.game.onMeditate(dt);
+        this.qi = Math.min(this.stats.qiMax, this.qi + 12 * dt);
+        this.hp = Math.min(this.hpMax, this.hp + 3 * dt);
+        this.physicsMove(dt, 0, 0);
+        return;
+      }
+    }
+
+    // Entradas de ação (com buffer de 120 ms do InputRouter).
+    if (!this.busy || this.canCancel()) {
+      if (input.consume('esquivar')) this.startDash(wx, wz, mag);
+      else if (input.consume('atacar')) this.startAttack();
+      else {
+        for (let i = 1; i <= 6; i++) {
+          if (input.consume(`tec${i}`)) {
+            this.tryCast(this.game.state.barra[i - 1]);
+            break;
+          }
+        }
+      }
+    }
+    if (input.consume('pocao1')) this.game.useItem('consumivel_pilula_cura');
+    if (input.consume('pocao2')) this.game.useItem('consumivel_pilula_qi');
+
+    const defending = input.isHeld('defender') && !this.busy && this.ch.grounded;
+    if (defending && this.state !== 'defesa') this.setState('defesa');
+    if (!defending && this.state === 'defesa') this.setState('livre');
+
+    let speed = 0;
+    let vx = 0;
+    let vz = 0;
+    switch (this.state) {
+      case 'ataque': this.updateAttack(dt, wx, wz, mag); break;
+      case 'tecnica': this.updateCast(dt); break;
+      case 'esquiva': {
+        const d = this.dash;
+        const k = 1 - this.stateT / 0.32;
+        vx = d.x * 15 * Math.max(0.2, k);
+        vz = d.z * 15 * Math.max(0.2, k);
+        if (this.stateT >= 0.32) this.setState('livre');
+        break;
+      }
+      case 'atingido':
+        if (this.stateT >= 0.3) this.setState('livre');
+        break;
+      default: {
+        const canSprint = this.sprinting && this.folego > 0 && mag > 0.5 && this.state !== 'defesa';
+        speed = (this.state === 'defesa' ? WALK * 0.35 : canSprint ? SPRINT : WALK) * mag * this.speedFactor();
+        speed *= 1 + (this.stats.agilidade - 10) * 0.01;
+        if (canSprint) this.spendFolego(18 * dt);
+        if (mag > 0.05) {
+          wx /= mag;
+          wz /= mag;
+          vx = wx * speed;
+          vz = wz * speed;
+          if (this.state !== 'defesa') this.faceTowards(this.pos.x + wx, this.pos.z + wz, dt);
+        }
+        if (cam.lockTarget && this.state === 'defesa') this.faceTowards(cam.lockTarget.x, cam.lockTarget.z, dt);
+        if (input.consume('pular') && this.ch.grounded && this.state !== 'defesa') {
+          this.vy = JUMP;
+          this.game.events.emit('Jump', this.id);
+        }
+      }
+    }
+
+    const moved = this.physicsMove(dt, vx, vz);
+    this.runPhase += moved * dt * 2.3;
+
+    // Regeneração natural.
+    this.folegoDelay = Math.max(0, this.folegoDelay - dt);
+    if (this.folegoDelay === 0 && !(this.sprinting && mag > 0.5)) this.folego = Math.min(this.stats.folegoMax, this.folego + 28 * dt);
+    this.qi = Math.min(this.stats.qiMax, this.qi + 2 * dt);
+    this.speedNow = moved;
+  }
+
+  canCancel() {
+    // Ataque pode ser cancelado em esquiva durante a recuperação.
+    return this.state === 'ataque' && this.attack?.phase === 'recuperacao';
+  }
+
+  spendFolego(v) {
+    this.folego = Math.max(0, this.folego - v);
+    this.folegoDelay = 0.6;
+    if (this.folego === 0) this.sprinting = false;
+  }
+
+  toggleMeditation() {
+    if (this.state === 'meditando') {
+      this.setState('livre');
+      return;
+    }
+    if (this.busy || !this.ch.grounded) return;
+    if (this.game.nearestEnemyDistance() < 8) {
+      this.game.toast('Inimigos por perto: impossível meditar');
+      return;
+    }
+    this.setState('meditando');
+    this.meditateT = 0;
+    this.game.toast('Meditando — mova-se para sair');
+  }
+
+  startDash(wx, wz, mag) {
+    if (this.folego < 20 || !this.ch.grounded) return;
+    this.spendFolego(25);
+    let dx = wx;
+    let dz = wz;
+    if (mag < 0.1) {
+      dx = -Math.sin(this.yaw);
+      dz = -Math.cos(this.yaw);
+    } else {
+      dx /= mag;
+      dz /= mag;
+    }
+    this.dash = { x: dx, z: dz };
+    this.yaw = Math.atan2(dx, dz) + (mag < 0.1 ? Math.PI : 0);
+    this.invuln = 0.28; // quadros de invencibilidade
+    this.attack = null;
+    this.setState('esquiva');
+    this.game.vfx.burst({ x: this.pos.x, y: 0.2, z: this.pos.z }, 0xdddddd, 10, 3, { size: 0.15, life: 0.4 });
+  }
+
+  startAttack() {
+    if (this.state === 'ataque' && this.attack.phase !== 'recuperacao') {
+      this.attack.queued = true;
+      return;
+    }
+    const idx = this.comboWindow > 0 ? (this.comboIdx + 1) % COMBO.length : 0;
+    this.comboIdx = idx;
+    const lock = this.game.cameraRig.lockTarget ?? this.game.autoTarget(4);
+    if (lock) this.yaw = Math.atan2(lock.x - this.pos.x, lock.z - this.pos.z);
+    this.attack = { idx, data: COMBO[idx], phase: 'preparo', t: 0, attackId: null, queued: false };
+    this.setState('ataque');
+  }
+
+  updateAttack(dt, wx, wz, mag) {
+    const a = this.attack;
+    a.t += dt;
+    const d = a.data;
+    if (a.phase === 'preparo' && a.t >= d.preparo) {
+      a.phase = 'ativo';
+      a.t = 0;
+      a.attackId = this.game.combat.hits.newAttack();
+      const golpe = d.golpe;
+      const tilt = golpe === 'estocada' ? 0 : golpe === 'reverso' ? 0.25 : -0.2;
+      const arc = golpe === 'estocada' ? 0.7 : 2.4;
+      this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.15, z: this.pos.z }, this.yaw, 0xe8f6ff, arc, d.alcance + this.stats.alcance, tilt);
+      this.game.audio.play('golpe');
+      // Passo à frente durante o golpe.
+      this.push.x += Math.sin(this.yaw) * 3.5;
+      this.push.z += Math.cos(this.yaw) * 3.5;
+    }
+    if (a.phase === 'ativo') {
+      this.game.combat.meleeSweep(this, a.attackId, {
+        dano: d.dano, alcance: d.alcance + this.stats.alcance, arco: d.arco, fonte: `golpe_${d.golpe}`,
+      });
+      if (a.t >= d.ativo) {
+        a.phase = 'recuperacao';
+        a.t = 0;
+        this.game.combat.hits.release(a.attackId);
+      }
+    }
+    if (a.phase === 'recuperacao') {
+      if (a.queued && a.t >= d.recuperacao * 0.3) {
+        this.comboWindow = 1;
+        this.startAttack();
+        return;
+      }
+      if (a.t >= d.recuperacao) {
+        this.comboWindow = skills.ataqueBasico.janelaCombo;
+        this.setState('livre');
+        this.attack = null;
+      }
+    }
+  }
+
+  tryCast(skillId) {
+    const s = skills.tecnicas[skillId];
+    if (!s) return;
+    if ((this.cooldowns[skillId] ?? 0) > 0) return;
+    if (this.qi < s.custoQi) {
+      this.game.toast('Qi insuficiente');
+      return;
+    }
+    this.qi -= s.custoQi;
+    this.cooldowns[skillId] = s.recarga;
+    const lock = this.game.cameraRig.lockTarget ?? this.game.autoTarget(14);
+    if (lock && s.tipo !== 'teleporte' && s.tipo !== 'cura') this.yaw = Math.atan2(lock.x - this.pos.x, lock.z - this.pos.z);
+    this.cast = { id: skillId, data: s, released: false };
+    this.attack = null;
+    this.setState('tecnica');
+    this.game.events.emit('TechniqueStarted', this.id, { skillId });
+  }
+
+  updateCast() {
+    const c = this.cast;
+    if (!c.released && this.stateT >= c.data.preparo) {
+      c.released = true;
+      this.game.combat.releaseSkill(this, c.id);
+    }
+    if (this.stateT >= c.data.preparo + c.data.recuperacao) {
+      this.setState('livre');
+      this.cast = null;
+    }
+  }
+
+  onHit(attacker, dano) {
+    if (this.state === 'meditando') this.setState('livre');
+    if (this.state !== 'defesa' && this.state !== 'morto') {
+      this.attack = null;
+      this.cast = null;
+      this.setState('atingido');
+    }
+    this.game.cameraRig.shake = Math.min(0.35, 0.08 + dano / 120);
+  }
+
+  isBlocking(attacker) {
+    if (this.state !== 'defesa' || this.folego <= 0) return false;
+    const ang = Math.atan2(attacker.pos.x - this.pos.x, attacker.pos.z - this.pos.z);
+    let d = ang - this.yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    return Math.abs(d) < 1.1;
+  }
+
+  revive() {
+    this.alive = true;
+    this.hp = this.hpMax;
+    this.qi = this.stats.qiMax;
+    this.folego = this.stats.folegoMax;
+    this.setState('livre');
+    this.respawnAtSafety();
+  }
+
+  animate(dt) {
+    let pose;
+    const p = this.attack;
+    switch (this.state) {
+      case 'morto': pose = poseDead(); break;
+      case 'meditando': pose = poseMeditate(this.animT); break;
+      case 'defesa': pose = poseDefend(); break;
+      case 'esquiva': pose = poseDash(this.stateT); break;
+      case 'atingido': pose = poseHurt(); break;
+      case 'tecnica': pose = poseCast(this.cast?.data.tipo, clamp(this.stateT / (this.cast?.data.preparo || 0.1), 0, 1)); break;
+      case 'ataque': {
+        const dur = p.phase === 'preparo' ? p.data.preparo : p.phase === 'ativo' ? p.data.ativo : p.data.recuperacao;
+        pose = poseStrike(p.data.golpe, p.phase, clamp(p.t / dur, 0, 1));
+        break;
+      }
+      default:
+        if (!this.ch.grounded) pose = poseAir(this.vy);
+        else if ((this.speedNow ?? 0) > 0.5) pose = poseRun(this.runPhase, Math.min(1.2, this.speedNow / WALK));
+        else pose = poseIdle(this.animT);
+    }
+    const fast = this.state === 'ataque' && p?.phase === 'ativo' ? 40 : this.state === 'ataque' ? 22 : 14;
+    this.rig.apply(pose, dt, fast);
+  }
+}
