@@ -1,0 +1,49 @@
+{
+  "imagem": "stats_64.png",
+  "tamanho": 64,
+  "padding": 2,
+  "quadros": {
+    "atributo_vida": {
+      "x": 2,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "atributo_qi": {
+      "x": 70,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "atributo_forca": {
+      "x": 138,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "atributo_resistencia": {
+      "x": 206,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "atributo_agilidade": {
+      "x": 274,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "atributo_percepcao": {
+      "x": 342,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "atributo_vontade": {
+      "x": 410,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

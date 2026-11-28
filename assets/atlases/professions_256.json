@@ -1,0 +1,67 @@
+{
+  "imagem": "professions_256.png",
+  "tamanho": 256,
+  "padding": 2,
+  "quadros": {
+    "profissao_forja": {
+      "x": 2,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "profissao_alquimia": {
+      "x": 262,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "profissao_mineracao": {
+      "x": 522,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "profissao_pesca": {
+      "x": 782,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "profissao_alfaiataria": {
+      "x": 1042,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "profissao_formacoes": {
+      "x": 1302,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "besta_contrato": {
+      "x": 1562,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "besta_montaria": {
+      "x": 1822,
+      "y": 2,
+      "w": 256,
+      "h": 256
+    },
+    "besta_alimentacao": {
+      "x": 2,
+      "y": 262,
+      "w": 256,
+      "h": 256
+    },
+    "besta_evolucao": {
+      "x": 262,
+      "y": 262,
+      "w": 256,
+      "h": 256
+    }
+  }
+}

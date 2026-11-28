@@ -1,0 +1,295 @@
+{
+  "imagem": "items_32.png",
+  "tamanho": 32,
+  "padding": 2,
+  "quadros": {
+    "arma_espada_reta": {
+      "x": 2,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_sabre": {
+      "x": 38,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_lanca": {
+      "x": 74,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_bastao": {
+      "x": 110,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_adaga": {
+      "x": 146,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_arco": {
+      "x": 182,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_leque": {
+      "x": 218,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_martelo": {
+      "x": 254,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "arma_machado": {
+      "x": 2,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "arma_correntes": {
+      "x": 38,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "armadura_elmo": {
+      "x": 74,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "armadura_peitoral": {
+      "x": 110,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "armadura_ombreira": {
+      "x": 146,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "armadura_luvas": {
+      "x": 182,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "armadura_botas": {
+      "x": 218,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "armadura_grevas": {
+      "x": 254,
+      "y": 38,
+      "w": 32,
+      "h": 32
+    },
+    "roupa_tunica": {
+      "x": 2,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "roupa_manto": {
+      "x": 38,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "roupa_calca": {
+      "x": 74,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "roupa_faixa": {
+      "x": 110,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "roupa_chapeu": {
+      "x": 146,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "roupa_sandalia": {
+      "x": 182,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "consumivel_pilula_cura": {
+      "x": 218,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "consumivel_pilula_qi": {
+      "x": 254,
+      "y": 74,
+      "w": 32,
+      "h": 32
+    },
+    "consumivel_pilula_ruptura": {
+      "x": 2,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "consumivel_antidoto": {
+      "x": 38,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "consumivel_elixir": {
+      "x": 74,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "consumivel_alimento": {
+      "x": 110,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "recurso_minerio": {
+      "x": 146,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "recurso_madeira": {
+      "x": 182,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "recurso_ervas": {
+      "x": 218,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "recurso_cristais": {
+      "x": 254,
+      "y": 110,
+      "w": 32,
+      "h": 32
+    },
+    "recurso_couro": {
+      "x": 2,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "recurso_tecido": {
+      "x": 38,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "artefato_espada_voadora": {
+      "x": 74,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "artefato_disco": {
+      "x": 110,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "artefato_sino": {
+      "x": 146,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "artefato_anel": {
+      "x": 182,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "artefato_bolsa_espacial": {
+      "x": 218,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "talisma_cura": {
+      "x": 254,
+      "y": 146,
+      "w": 32,
+      "h": 32
+    },
+    "talisma_fogo": {
+      "x": 2,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "talisma_protecao": {
+      "x": 38,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "talisma_selo": {
+      "x": 74,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "talisma_teleporte": {
+      "x": 110,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "talisma_purificacao": {
+      "x": 146,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "item_pergaminho_tecnica": {
+      "x": 182,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "item_pedras_espirituais": {
+      "x": 218,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    },
+    "item_manual_marcial": {
+      "x": 254,
+      "y": 182,
+      "w": 32,
+      "h": 32
+    }
+  }
+}

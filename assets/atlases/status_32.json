@@ -1,0 +1,43 @@
+{
+  "imagem": "status_32.png",
+  "tamanho": 32,
+  "padding": 2,
+  "quadros": {
+    "estado_queimadura": {
+      "x": 2,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "estado_congelamento": {
+      "x": 38,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "estado_veneno": {
+      "x": 74,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "estado_atordoamento": {
+      "x": 110,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "estado_cura": {
+      "x": 146,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "estado_exaustao": {
+      "x": 182,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    }
+  }
+}

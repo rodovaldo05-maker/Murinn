@@ -1,0 +1,37 @@
+{
+  "imagem": "mobility_32.png",
+  "tamanho": 32,
+  "padding": 2,
+  "quadros": {
+    "mobilidade_voo_autonomo": {
+      "x": 2,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "mobilidade_espada_voadora": {
+      "x": 38,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "mobilidade_passo_vazio": {
+      "x": 74,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "mobilidade_salto_nuvens": {
+      "x": 110,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    },
+    "mobilidade_atravessar_espaco": {
+      "x": 146,
+      "y": 2,
+      "w": 32,
+      "h": 32
+    }
+  }
+}

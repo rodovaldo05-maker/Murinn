@@ -1,0 +1,49 @@
+{
+  "imagem": "world_64.png",
+  "tamanho": 64,
+  "padding": 2,
+  "quadros": {
+    "mundo_vila": {
+      "x": 2,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "mundo_templo": {
+      "x": 70,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "mundo_ruina": {
+      "x": 138,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "mundo_portal": {
+      "x": 206,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "mundo_mina": {
+      "x": 274,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "mundo_floresta": {
+      "x": 342,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "mundo_chefe": {
+      "x": 410,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

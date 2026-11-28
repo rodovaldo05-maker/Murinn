@@ -1,0 +1,187 @@
+{
+  "imagem": "skills_64.png",
+  "tamanho": 64,
+  "padding": 2,
+  "quadros": {
+    "tecnica_soco": {
+      "x": 2,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_chute": {
+      "x": 70,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_palma": {
+      "x": 138,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_aparo": {
+      "x": 206,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_agarramento": {
+      "x": 274,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_projecao": {
+      "x": 342,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_corte": {
+      "x": 410,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_estocada": {
+      "x": 478,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_giro": {
+      "x": 2,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "tecnica_contra_ataque": {
+      "x": 70,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_fogo": {
+      "x": 138,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_agua": {
+      "x": 206,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_terra": {
+      "x": 274,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_vento": {
+      "x": 342,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_gelo": {
+      "x": 410,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_raio": {
+      "x": 478,
+      "y": 70,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_luz": {
+      "x": 2,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_trevas": {
+      "x": 70,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "elemento_espaco": {
+      "x": 138,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "cultivo_meditacao": {
+      "x": 206,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "cultivo_dantian": {
+      "x": 274,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "cultivo_meridianos": {
+      "x": 342,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "cultivo_alma": {
+      "x": 410,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "cultivo_ruptura": {
+      "x": 478,
+      "y": 138,
+      "w": 64,
+      "h": 64
+    },
+    "cultivo_tribulacao": {
+      "x": 2,
+      "y": 206,
+      "w": 64,
+      "h": 64
+    },
+    "treino_flexao": {
+      "x": 70,
+      "y": 206,
+      "w": 64,
+      "h": 64
+    },
+    "treino_agachamento": {
+      "x": 138,
+      "y": 206,
+      "w": 64,
+      "h": 64
+    },
+    "treino_corrida": {
+      "x": 206,
+      "y": 206,
+      "w": 64,
+      "h": 64
+    },
+    "treino_meditacao": {
+      "x": 274,
+      "y": 206,
+      "w": 64,
+      "h": 64
+    },
+    "treino_reflexos": {
+      "x": 342,
+      "y": 206,
+      "w": 64,
+      "h": 64
+    }
+  }
+}
