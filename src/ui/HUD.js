@@ -67,7 +67,7 @@ export class HUD {
     this.realmText = status.querySelector('.texto-reino');
 
     // Ornamento central com o nome da área.
-    this.area = el('div', 'hud-area', '<span class="losango"></span><b>Pátio da Seita</b><span class="losango"></span>');
+    this.area = el('div', 'hud-area', '<span class="losango"></span><b>Pátio da Seita</b><i class="hora"></i><span class="losango"></span>');
     r.appendChild(this.area);
 
     // Alvo travado/atingido e barra de chefe.
@@ -264,6 +264,17 @@ export class HUD {
     joy.addEventListener('pointercancel', end);
   }
 
+  areaName(p) {
+    const g = this.game;
+    if (g.arena.waterAt(p.x, p.z)) return 'Lago Espelhado';
+    if (p.x < -24 && p.z < -29) return p.y > 6 ? 'Topo do Penhasco' : 'Penhasco do Eremita';
+    if (Math.hypot(p.x - g.arena.bossSpot[0], p.z - g.arena.bossSpot[1]) < 9) return 'Círculo da Lâmina Rubra';
+    if (Math.hypot(p.x, p.z - 30) < 12) return 'Pagode da Seita';
+    if (p.x < -18 && p.z > 0) return 'Vila';
+    if (p.x > 10 && p.z < -5) return 'Estrada dos Bandidos';
+    return 'Pátio da Seita';
+  }
+
   openMenu(tab) {
     this.menu.open(tab);
   }
@@ -317,6 +328,10 @@ export class HUD {
       const pend = Object.values(g.state.missoes).some((m) => m.concluida && !m.entregue);
       this.questAlert.style.display = pend ? 'block' : 'none';
       for (const b of [this.potion1, this.potion2]) b.querySelector('.qtd').textContent = g.countItem(b.dataset.item);
+      const f = g.dayTime ?? 0.5;
+      const periodo = f < 0.22 || f >= 0.8 ? '☾ Noite' : f < 0.3 ? '☀ Amanhecer' : f < 0.7 ? '☀ Dia' : '☀ Entardecer';
+      this.area.querySelector('.hora').textContent = periodo;
+      this.area.querySelector('b').textContent = this.areaName(g.player.pos);
       this.fpsBox.style.display = g.state.config.mostrarFps ? 'block' : 'none';
       this.fpsBox.textContent = `${g.fps} FPS`;
       this.meditateBtn.classList.toggle('ativo', p.state === 'meditando');

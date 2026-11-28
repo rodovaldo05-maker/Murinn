@@ -16,7 +16,9 @@ export class Renderer {
     this.scene.fog = new THREE.Fog(0x9cc7e0, 40, 110);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
 
-    this.scene.add(new THREE.HemisphereLight(0xdbeeff, 0x4a5a30, 1.1));
+    this.hemi = new THREE.HemisphereLight(0xdbeeff, 0x4a5a30, 1.1);
+    this.scene.add(this.hemi);
+    this.sunDir = new THREE.Vector3(-20, 35, 15).normalize();
     this.sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
     this.sun.position.set(-20, 35, 15);
     this.sun.shadow.camera.left = -30;
@@ -76,9 +78,32 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Ciclo de dia e noite. f em [0, 1): 0,25 amanhecer · 0,5 meio-dia · 0,75 pôr do sol · 0 meia-noite.
+   * Devolve a claridade (0 noite … 1 dia) para o restante do jogo.
+   */
+  setDayTime(f) {
+    const ang = (f - 0.25) * Math.PI * 2;
+    const elev = Math.sin(ang);
+    const day = Math.min(1, Math.max(0, elev * 3 + 0.35));
+    const dusk = Math.max(0, 1 - Math.abs(elev) * 4) * (elev > -0.2 ? 1 : 0);
+    const sky = new THREE.Color(0x0b1026).lerp(new THREE.Color(0x9cc7e0), day).lerp(new THREE.Color(0xf0a070), dusk * 0.45);
+    this.scene.background.copy(sky);
+    this.scene.fog.color.copy(sky);
+    this.sun.intensity = 0.15 + 1.75 * day;
+    this.sun.color.setHex(0xfff1d6).lerp(new THREE.Color(0xffb070), dusk * 0.6);
+    this.hemi.intensity = 0.45 + 0.65 * day;
+    this.hemi.color.setHex(0xdbeeff).lerp(new THREE.Color(0x6a7cc0), 1 - day);
+    // De noite a luz vem da lua, do lado oposto.
+    const src = elev >= 0 ? 1 : -1;
+    this.sunDir.set(-Math.cos(ang) * 0.8 * src, Math.max(0.35, Math.abs(elev)), 0.45).normalize();
+    this.daylight = day;
+    return day;
+  }
+
   /** A sombra acompanha o jogador para manter resolução útil. */
   follow(pos, t) {
-    this.sun.position.set(pos.x - 20, 35, pos.z + 15);
+    this.sun.position.set(pos.x + this.sunDir.x * 40, this.sunDir.y * 40, pos.z + this.sunDir.z * 40);
     this.sun.target.position.set(pos.x, 0, pos.z);
     this.clouds.rotation.y = t * 0.005;
   }

@@ -58,6 +58,7 @@ export class Game {
     this.boss = this.enemies[this.enemies.length - 1];
 
     this.time = 0;
+    this.dayTime = this.state.horaDoDia ?? 0.32; // começa de manhã
     this.acc = 0;
     this.last = performance.now();
     this.paused = false;
@@ -109,6 +110,7 @@ export class Game {
   persist() {
     this.state.pos = [this.player.pos.x, this.player.pos.z];
     this.state.vitais = { hp: this.player.hp, qi: this.player.qi };
+    this.state.horaDoDia = this.dayTime;
     return Save.save(this.state);
   }
 
@@ -187,6 +189,9 @@ export class Game {
     const wantDist = this.player.state === 'vazio' ? 9 : 6;
     this.cameraRig.distance += (wantDist - this.cameraRig.distance) * (1 - Math.exp(-4 * dt));
     this.cameraRig.update(dt, this.player.rig.root.position, look, this.player.ch.collider);
+    // Dia de 8 minutos.
+    if (!this.menuOpen) this.dayTime = (this.dayTime + dt / 480) % 1;
+    this.renderer.setDayTime(this.dayTime);
     this.renderer.follow(this.player.pos, this.time);
     this.arena.update(this.time);
     if (this.player.state === 'meditando' && Math.random() < 0.6) this.vfx.rise(this.player.pos, 0x7fe8ff, 0.7, 1);

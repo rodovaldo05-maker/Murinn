@@ -117,6 +117,11 @@ export class Enemy extends Actor {
       default:
         this.setState('livre');
     }
+    // Não entram no lago: param na margem.
+    if ((vx || vz) && this.game.arena.waterAt(this.pos.x + vx * 0.4, this.pos.z + vz * 0.4)) {
+      vx = 0;
+      vz = 0;
+    }
     this.speedNow = this.physicsMove(dt, vx, vz);
     this.runPhase += this.speedNow * dt * 2.6;
   }

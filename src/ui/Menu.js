@@ -290,7 +290,8 @@ export class Menu {
     const wrap = this.h('<div class="missoes"></div>');
     for (const q of QUESTS) {
       const s = g.state.missoes[q.id];
-      const meta = q.evento === 'meditar' ? `${Math.floor(s.progresso)} / ${q.meta} s` : `${Math.floor(s.progresso)} / ${q.meta}`;
+      const unidade = { meditar: ' s', nadar: ' m' }[q.evento] ?? '';
+      const meta = `${Math.floor(s.progresso)} / ${q.meta}${unidade}`;
       const rec = q.recompensa.map(([id, n]) => `<img src="${icon(ITEMS[id].icone)}" alt="" title="${ITEMS[id].nome}">×${n}`).join(' ');
       const row = this.h(`<div class="missao ${s.entregue ? 'entregue' : s.concluida ? 'pronta' : ''}"><div><b>${q.nome}</b><small>${q.desc}</small><div class="trilho"><div class="preenche" style="transform:scaleX(${s.progresso / q.meta})"></div></div></div><div class="recompensa">${rec}<span>${meta}</span></div></div>`);
       if (s.concluida && !s.entregue) {

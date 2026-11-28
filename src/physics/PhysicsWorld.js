@@ -66,6 +66,20 @@ export class PhysicsWorld {
     return hit ? hit.timeOfImpact ?? hit.toi : max;
   }
 
+  /** Raio com colisor e normal da superfície atingida (para escalada e bordas). */
+  rayHit(origin, dir, max, excludeCollider = null) {
+    const ray = new this.R.Ray(origin, dir);
+    const hit = this.world.castRayAndGetNormal(ray, max, true, undefined, undefined, excludeCollider ?? undefined);
+    if (!hit) return null;
+    const dist = hit.timeOfImpact ?? hit.toi;
+    return {
+      dist,
+      collider: hit.collider,
+      normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z },
+      point: { x: origin.x + dir.x * dist, y: origin.y + dir.y * dist, z: origin.z + dir.z * dist },
+    };
+  }
+
   /** Altura do chão sob (x, z), ou null. */
   groundHeight(x, z, fromY = 30, exclude = null) {
     const d = this.rayDistance({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }, 60, exclude);

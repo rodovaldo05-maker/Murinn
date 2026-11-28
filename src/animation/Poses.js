@@ -387,3 +387,73 @@ export function poseMonkPalm(e) {
     drop: (1.38 - 1.48) * DROP, punhoL: 0.1, punhoR: 0.1,
   };
 }
+
+// ------------------------------------------------------------------------------------------------
+// Escalada e natação.
+
+/**
+ * Escalada: braço e perna de lados opostos alcançam juntos (como numa parede real).
+ * phase avança com a distância escalada; side = -1..1 para deslocamento lateral.
+ */
+export function poseClimb(phase, t = 0, side = 0) {
+  const s = Math.sin(phase);
+  const c = Math.cos(phase);
+  const breath = Math.sin(t * 2) * 0.02;
+  return {
+    pelvis: [0.08, 0, side * 0.1], spine: [0.12 + breath, 0, 0], chest: [0.1, 0, -side * 0.08], neck: [-0.25, side * 0.3, 0], head: [-0.35, side * 0.3, 0],
+    // Braços acima da cabeça: um estica para cima enquanto o outro puxa.
+    uaL: [-2.55 - 0.45 * s, 0, 0.35 + Math.max(0, side) * 0.35], faL: [-0.35 - 0.65 * Math.max(0, -s), 0, 0],
+    uaR: [-2.55 + 0.45 * s, 0, -0.35 - Math.max(0, -side) * 0.35], faR: [-0.35 - 0.65 * Math.max(0, s), 0, 0],
+    // Pernas: a perna oposta ao braço que sobe também sobe.
+    thL: [-0.55 + 0.45 * s, 0, 0.18], shL: [1.0 - 0.5 * s + 0.2 * Math.abs(c), 0, 0], ftL: [0.4, 0, 0],
+    thR: [-0.55 - 0.45 * s, 0, -0.18], shR: [1.0 + 0.5 * s + 0.2 * Math.abs(c), 0, 0], ftR: [0.4, 0, 0],
+    drop: -0.05, punhoL: 0.9, punhoR: 0.9,
+  };
+}
+
+/** Içar-se na borda: k 0..1 (mãos na borda → empurrão com joelho → em pé). */
+export function poseMantle(k) {
+  const pull = ease.inOut(k / 0.45);
+  const stand = ease.inOut((k - 0.55) / 0.45);
+  const hang = {
+    spine: [0.15, 0, 0], chest: [0.1, 0, 0], head: [-0.4, 0, 0],
+    uaL: [-2.7, 0, 0.3], faL: [-0.3, 0, 0], uaR: [-2.7, 0, -0.3], faR: [-0.3, 0, 0],
+    thL: [-0.3, 0, 0.1], shL: [0.6, 0, 0], thR: [-0.1, 0, -0.1], shR: [0.4, 0, 0], drop: 0, punhoL: 0.9, punhoR: 0.9,
+  };
+  const push = {
+    spine: [0.5, 0, 0], chest: [0.45, 0, 0], head: [-0.3, 0, 0],
+    uaL: [-0.5, 0, 0.35], faL: [-0.9, 0, 0], uaR: [-0.5, 0, -0.35], faR: [-0.9, 0, 0],
+    thL: [-1.5, 0, 0.12], shL: [2.0, 0, 0], thR: [-0.4, 0, -0.1], shR: [1.0, 0, 0], drop: -0.35, punhoL: 0.3, punhoR: 0.3,
+  };
+  return blendPose(blendPose(hang, push, pull), poseIdle(0), stand);
+}
+
+/** Nado crawl na superfície: corpo deitado, braçadas alternadas e batida de pernas. */
+export function poseSwim(phase, k = 1, mergulho = 0) {
+  const s = Math.sin(phase);
+  const c = Math.cos(phase);
+  const kick = Math.sin(phase * 2.5);
+  return {
+    pelvis: [1.3 + 0.25 * mergulho, s * 0.22, 0], spine: [-0.05, 0, 0], chest: [-0.05, -s * 0.15, 0],
+    neck: [-0.5 + 0.3 * mergulho, -s * 0.25, 0], head: [-0.45 + 0.3 * mergulho, -s * 0.2, 0],
+    // Braçada: vai à frente da cabeça (≈ -π) e puxa até a coxa (≈ 0); recupera por fora da água.
+    uaL: [-1.6 - 1.45 * c, 0, 0.25 + 0.55 * Math.max(0, s)], faL: [-0.15 - 0.7 * Math.max(0, -s), 0, 0],
+    uaR: [-1.6 + 1.45 * c, 0, -0.25 - 0.55 * Math.max(0, -s)], faR: [-0.15 - 0.7 * Math.max(0, s), 0, 0],
+    thL: [0.25 * kick * k, 0, 0.06], shL: [0.25 + 0.2 * Math.max(0, kick), 0, 0], ftL: [-0.6, 0, 0],
+    thR: [-0.25 * kick * k, 0, -0.06], shR: [0.25 + 0.2 * Math.max(0, -kick), 0, 0], ftR: [-0.6, 0, 0],
+    drop: 0, punhoL: 0.15, punhoR: 0.15,
+  };
+}
+
+/** Flutuar parado: tronco em pé, braços fazendo o "oito" e pernas pedalando. */
+export function poseTread(t) {
+  const a = Math.sin(t * 4);
+  const b = Math.sin(t * 3);
+  const c = Math.cos(t * 3);
+  return {
+    pelvis: [0.2, 0, 0], spine: [0.05, 0, 0], head: [-0.1, 0, 0],
+    uaL: [-0.45, 0.3 * a, 0.95 + 0.25 * a], faL: [-0.55, 0, 0], uaR: [-0.45, -0.3 * a, -0.95 - 0.25 * a], faR: [-0.55, 0, 0],
+    thL: [-0.65 + 0.45 * b, 0, 0.12], shL: [1.0 + 0.45 * c, 0, 0], thR: [-0.65 - 0.45 * b, 0, -0.12], shR: [1.0 - 0.45 * c, 0, 0],
+    drop: 0, punhoL: 0, punhoR: 0,
+  };
+}

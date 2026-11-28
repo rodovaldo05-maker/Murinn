@@ -12,6 +12,10 @@ const MAT = {
 };
 
 export const ARENA_SIZE = 90;
+// Lago fundo para natação (alinhado às placas de 6 m do chão).
+export const LAKE = { minX: 15, maxX: 33, minZ: -3, maxZ: 9, surface: -0.3, floor: -2.6 };
+// Penhasco escalável com recompensa no topo.
+export const CLIFF = { x: -35, z: -37, w: 14, d: 8, h: 8 };
 
 export class Arena {
   constructor(scene, physics) {
@@ -24,10 +28,12 @@ export class Arena {
     this.enemySpots = [[18, -14], [22, -8], [14, -20]];
     this.bossSpot = [-20, -22];
     this.spawn = [0, 0];
+    this.climbable = new Set(); // handles de colisores escaláveis
+    this.water = [LAKE];
     this.build();
   }
 
-  solid(w, h, d, mat, x, y, z, { rotY = 0, minimap = null, collide = true } = {}) {
+  solid(w, h, d, mat, x, y, z, { rotY = 0, minimap = null, collide = true, climb = false } = {}) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
@@ -36,7 +42,8 @@ export class Arena {
     this.group.add(mesh);
     if (collide) {
       const q = new THREE.Quaternion().setFromEuler(mesh.rotation);
-      this.physics.addBox({ x, y, z }, { x: w / 2, y: h / 2, z: d / 2 }, { x: q.x, y: q.y, z: q.z, w: q.w });
+      const col = this.physics.addBox({ x, y, z }, { x: w / 2, y: h / 2, z: d / 2 }, { x: q.x, y: q.y, z: q.z, w: q.w });
+      if (climb) this.climbable.add(col.handle);
     }
     if (minimap) this.obstacles.push({ x, z, w, d, rotY, cor: minimap });
     return mesh;
@@ -44,7 +51,14 @@ export class Arena {
 
   build() {
     // Chão: um único colisor grande; visual em placas de cores alternadas (leitura voxel).
-    this.physics.addBox({ x: 0, y: -0.5, z: 0 }, { x: ARENA_SIZE / 2, y: 0.5, z: ARENA_SIZE / 2 });
+    const H = ARENA_SIZE / 2;
+    const L = LAKE;
+    const ground = (x0, x1, z0, z1) => this.physics.addBox({ x: (x0 + x1) / 2, y: -2, z: (z0 + z1) / 2 }, { x: (x1 - x0) / 2, y: 2, z: (z1 - z0) / 2 });
+    ground(-H, L.minX, -H, H);
+    ground(L.maxX, H, -H, H);
+    ground(L.minX, L.maxX, -H, L.minZ);
+    ground(L.minX, L.maxX, L.maxZ, H);
+    this.physics.addBox({ x: (L.minX + L.maxX) / 2, y: L.floor - 0.5, z: (L.minZ + L.maxZ) / 2 }, { x: (L.maxX - L.minX) / 2, y: 0.5, z: (L.maxZ - L.minZ) / 2 });
     const tile = 6;
     const geo = new THREE.BoxGeometry(tile, 0.2, tile);
     const n = ARENA_SIZE / tile;
@@ -57,7 +71,8 @@ export class Arena {
       for (let gz = 0; gz < n; gz++) {
         const x = -ARENA_SIZE / 2 + tile / 2 + gx * tile;
         const z = -ARENA_SIZE / 2 + tile / 2 + gz * tile;
-        m4.makeTranslation(x, -0.1, z);
+        const naAgua = x > LAKE.minX && x < LAKE.maxX && z > LAKE.minZ && z < LAKE.maxZ;
+        m4.makeTranslation(x, naAgua ? -50 : -0.1, z); // placas da cava ficam fora de vista
         grama.setMatrixAt(i, m4);
         cor.setHex(0x4f7a3a).offsetHSL(0, 0, (rng.next() - 0.5) * 0.06);
         grama.setColorAt(i, cor);
@@ -84,12 +99,13 @@ export class Arena {
     this.solid(1, 3, ARENA_SIZE, MAT.pedraEscura, h, 1.5, 0, { minimap: '#3a3a3a' });
 
     this.buildPlatform();
-    this.buildStairs(14, 8);
+    this.buildStairs(6, -16); // mirante ao norte do pátio (longe da margem do lago)
     this.buildPagoda(0, 30);
     this.buildHouse(-24, 8, 0.2);
     this.buildHouse(-26, 22, -0.3);
     this.buildHouse(26, 20, 0.5);
-    this.buildPond(24, 4);
+    this.buildLake();
+    this.buildCliff();
     this.buildForest();
     this.buildLanterns();
     this.buildBossRing();
@@ -97,7 +113,7 @@ export class Arena {
 
   buildPlatform() {
     // Plataforma elevada a oeste com rampa de 25° (sobe) e borda para testar quedas.
-    this.solid(8, 2, 8, MAT.pedra, -14, 1, -6, { minimap: '#777' });
+    this.solid(8, 2, 8, MAT.pedra, -14, 1, -6, { minimap: '#777', climb: true });
     const len = 6;
     const ang = Math.atan2(2, len);
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, Math.hypot(len, 2)), MAT.madeira);
@@ -124,7 +140,7 @@ export class Arena {
     for (let s = 0; s < 6; s++) {
       this.solid(3, 0.3 * (s + 1), 0.6, MAT.pedra, x, 0.15 * (s + 1), z - s * 0.6, { minimap: s === 0 ? '#888' : null });
     }
-    this.solid(4, 1.8, 4, MAT.pedra, x, 0.9, z - 3.6 - 2, { minimap: '#888' });
+    this.solid(4, 1.8, 4, MAT.pedra, x, 0.9, z - 3.6 - 2, { minimap: '#888', climb: true });
     this.solid(0.4, 1, 0.4, MAT.vermelho, x - 1.8, 2.3, z - 7.4);
     this.solid(0.4, 1, 0.4, MAT.vermelho, x + 1.8, 2.3, z - 7.4);
   }
@@ -185,16 +201,73 @@ export class Arena {
     this.obstacles.push({ x, z, w: 7, d: 5, rotY, cor: '#23262c' });
   }
 
-  buildPond(x, z) {
-    const water = new THREE.Mesh(new THREE.BoxGeometry(10, 0.1, 7), MAT.agua);
-    water.position.set(x, 0.05, z);
-    this.group.add(water);
-    this.water = water;
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2;
-      this.solid(1.1, 0.6, 1.1, MAT.pedraEscura, x + Math.cos(a) * 5.6, 0.3, z + Math.sin(a) * 4.1, { collide: k % 2 === 0 });
+  buildLake() {
+    const L = LAKE;
+    const cx = (L.minX + L.maxX) / 2;
+    const cz = (L.minZ + L.maxZ) / 2;
+    const w = L.maxX - L.minX;
+    const d = L.maxZ - L.minZ;
+    const depth = -L.floor;
+    // Fundo de areia, paredes de pedra e superfície translúcida.
+    const sand = lambert(0xc9b27a);
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), sand);
+    floor.position.set(cx, L.floor + 0.05, cz);
+    floor.receiveShadow = true;
+    this.group.add(floor);
+    for (const [px, pz, sw, sd] of [[L.minX, cz, 0.3, d], [L.maxX, cz, 0.3, d], [cx, L.minZ, w, 0.3], [cx, L.maxZ, w, 0.3]]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(sw, depth, sd), MAT.pedraEscura);
+      wall.position.set(px, -depth / 2, pz);
+      this.group.add(wall);
     }
-    this.obstacles.push({ x, z, w: 10, d: 7, rotY: 0, cor: '#3f8fb8', agua: true });
+    const agua = new THREE.MeshLambertMaterial({ color: 0x2f7fb0, transparent: true, opacity: 0.72, depthWrite: false });
+    const water = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), agua);
+    water.position.set(cx, L.surface, cz);
+    this.group.add(water);
+    this.water = [L];
+    this.waterMesh = water;
+    // Rampa de areia a oeste (entrada e saída a pé).
+    const run = 6;
+    const ang = Math.atan2(depth, run);
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(run, depth), 0.4, d), sand);
+    ramp.position.set(L.minX + run / 2, -depth / 2 - 0.2, cz);
+    ramp.rotation.z = -ang;
+    ramp.receiveShadow = true;
+    this.group.add(ramp);
+    const q = new THREE.Quaternion().setFromEuler(ramp.rotation);
+    this.physics.addBox(ramp.position, { x: Math.hypot(run, depth) / 2, y: 0.2, z: d / 2 }, { x: q.x, y: q.y, z: q.z, w: q.w });
+    // Pedras na margem (com vãos para sair da água).
+    for (const [x, z] of [[L.maxX + 0.6, -1], [L.maxX + 0.6, 6], [22, L.maxZ + 0.6], [29, L.maxZ + 0.6], [24, L.minZ - 0.6], [31, L.minZ - 0.6]]) {
+      this.solid(1.1, 0.7, 1.1, MAT.pedraEscura, x, 0.35, z, { climb: true });
+    }
+    this.obstacles.push({ x: cx, z: cz, w, d, rotY: 0, cor: '#3f8fb8', agua: true });
+  }
+
+  buildCliff() {
+    const C = CLIFF;
+    const rocha = lambert(0x76705f);
+    const rochaEsc = lambert(0x5c5749);
+    // Bloco principal escalável e saliências que quebram a silhueta.
+    this.solid(C.w, C.h, C.d, rocha, C.x, C.h / 2, C.z, { minimap: '#6b6455', climb: true });
+    this.solid(4, C.h * 0.6, 3, rochaEsc, C.x - 3, C.h * 0.3, C.z + C.d / 2 + 1.2, { climb: true });
+    this.solid(3, C.h * 0.35, 2.5, rocha, C.x + 4, C.h * 0.175, C.z + C.d / 2 + 1, { climb: true });
+    // Topo gramado com cristais espirituais (recompensa da missão de escalada).
+    const topo = new THREE.Mesh(new THREE.BoxGeometry(C.w, 0.2, C.d), MAT.grama);
+    topo.position.set(C.x, C.h + 0.1, C.z);
+    this.group.add(topo);
+    const crystal = new THREE.MeshBasicMaterial({ color: 0x7fe8ff });
+    for (const [dx, dz, h] of [[0, 0, 1.1], [0.5, 0.3, 0.7], [-0.4, 0.4, 0.8]]) {
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.25), crystal);
+      c.position.set(C.x + dx, C.h + 0.2 + h * 0.5, C.z + dz);
+      c.scale.set(1, h * 2.5, 1);
+      this.group.add(c);
+    }
+    this.cliffTop = { x: C.x, y: C.h, z: C.z, w: C.w, d: C.d };
+  }
+
+  /** Volume de água que contém (x, z), ou null. */
+  waterAt(x, z) {
+    for (const w of this.water) if (x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ) return w;
+    return null;
   }
 
   buildForest() {
@@ -211,6 +284,8 @@ export class Arena {
       if (x > 18 && x < 32 && z > -4 && z < 26) continue;
       if (x > 8 && x < 30 && z < -2 && z > -28) continue;
       if (x < -10 && x > -32 && z < -12 && z > -32) continue;
+      if (x < -24 && z < -29) continue; // penhasco
+      if (x > 1 && x < 11 && z < -11 && z > -26) continue; // mirante
       if (x < -8 && x > -22 && z < 4 && z > -12) continue;
       const s = rng.range(0.8, 1.4);
       const trunk = new THREE.Mesh(trunkGeo, MAT.tronco);
@@ -256,7 +331,7 @@ export class Arena {
   }
 
   update(t) {
-    if (this.water) this.water.position.y = 0.05 + Math.sin(t * 1.5) * 0.02;
+    if (this.waterMesh) this.waterMesh.position.y = LAKE.surface + Math.sin(t * 1.5) * 0.02;
     this.lanterns?.forEach((l, i) => { l.rotation.y = Math.sin(t + i) * 0.15; });
   }
 }

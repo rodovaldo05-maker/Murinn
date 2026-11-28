@@ -6,7 +6,9 @@ export const QUESTS = [
   { id: 'meditacao', nome: 'Respiração do Dantian', desc: 'Medite por 30 segundos.', evento: 'meditar', meta: 30, recompensa: [['consumivel_pilula_qi', 2]] },
   { id: 'bandidos', nome: 'Limpar a Estrada', desc: 'Derrote 3 bandidos a leste do pátio.', evento: 'bandido', meta: 3, recompensa: [['consumivel_pilula_cura', 2], ['item_pedras_espirituais', 50]] },
   { id: 'tecnicas', nome: 'Domínio das Técnicas', desc: 'Acerte inimigos com técnicas 15 vezes.', evento: 'tecnica', meta: 15, recompensa: [['consumivel_elixir', 1]] },
-  { id: 'chefe', nome: 'O Mestre Lâmina Rubra', desc: 'Derrote o chefe no círculo de pedra a sudoeste.', evento: 'chefe', meta: 1, recompensa: [['consumivel_pilula_ruptura', 1], ['item_pedras_espirituais', 100]] },
+  { id: 'chefe', nome: 'O Mestre Lâmina Rubra', desc: 'Derrote o chefe no círculo de pedra a noroeste do pátio.', evento: 'chefe', meta: 1, recompensa: [['consumivel_pilula_ruptura', 1], ['item_pedras_espirituais', 100]] },
+  { id: 'escalada', nome: 'O Penhasco do Eremita', desc: 'Escale o penhasco a noroeste até o topo.', evento: 'penhasco', meta: 1, recompensa: [['recurso_cristais', 3], ['consumivel_pilula_qi', 1]] },
+  { id: 'natacao', nome: 'Travessia do Lago', desc: 'Nade 40 metros no lago a leste do pátio.', evento: 'nadar', meta: 40, recompensa: [['consumivel_alimento', 2], ['consumivel_elixir', 1]] },
   { id: 'ruptura', nome: 'Primeira Ruptura', desc: 'Alcance o reino Despertar do Qi.', evento: 'reino', meta: 1, recompensa: [['artefato_anel', 1]] },
 ];
 

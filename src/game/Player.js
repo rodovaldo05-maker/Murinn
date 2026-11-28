@@ -1,8 +1,9 @@
 // Jogador: locomoção, combo de espada, defesa, esquiva, técnicas, meditação, fôlego e Qi.
 import { Actor } from './Actor.js';
 import { VoidStep } from './VoidStep.js';
+import { Traversal } from './Traversal.js';
 import { NexusRig, SKINS } from '../render/NexusRig.js';
-import { attackPulse, blendPose, ease, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
+import { attackPulse, blendPose, ease, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
@@ -34,6 +35,7 @@ export class Player extends Actor {
     this.cast = null;
     this.dash = null;
     this.meditateT = 0;
+    this.traversal = new Traversal(this);
     this.recalcStats();
     this.hp = this.stats.vidaMax;
     this.qi = this.stats.qiMax;
@@ -76,7 +78,7 @@ export class Player extends Actor {
   }
 
   get busy() {
-    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio'].includes(this.state);
+    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio', 'escalada', 'manto', 'nadando'].includes(this.state);
   }
 
   update(dt, input, cam) {
@@ -100,6 +102,9 @@ export class Player extends Actor {
         this.voidStep.finish();
         this.voidStep = null;
       }
+      this.traversal.climb = null;
+      this.traversal.mantle = null;
+      this.traversal.swim = null;
       this.physicsMove(dt, 0, 0);
       return;
     }
@@ -118,6 +123,25 @@ export class Player extends Actor {
       }
       return;
     }
+
+    // Escalada, içar na borda e natação têm controle próprio de posição.
+    if (this.state === 'manto') {
+      this.speedNow = 0;
+      this.traversal.updateMantle(dt);
+      return;
+    }
+    if (this.state === 'escalada') {
+      this.speedNow = 0;
+      this.traversal.updateClimb(dt, mv, input);
+      return;
+    }
+    if (this.state === 'nadando') {
+      if (input.consume('pocao1')) this.game.useItem('consumivel_pilula_cura');
+      if (input.consume('pocao2')) this.game.useItem('consumivel_pilula_qi');
+      this.traversal.updateSwim(dt, wx, wz, mag, input);
+      return;
+    }
+    if (this.state !== 'vazio' && this.traversal.checkWater()) return;
 
     if (input.consume('correr')) this.sprinting = !this.sprinting;
     if (input.consume('meditar')) this.toggleMeditation();
@@ -187,7 +211,7 @@ export class Player extends Actor {
           if (this.state !== 'defesa') this.faceTowards(this.pos.x + wx, this.pos.z + wz, dt);
         }
         if (cam.lockTarget && this.state === 'defesa') this.faceTowards(cam.lockTarget.x, cam.lockTarget.z, dt);
-        if (input.consume('pular') && this.ch.grounded && this.state !== 'defesa') {
+        if (this.state !== 'defesa' && input.consume('pular') && !this.traversal.tryStartFromJump() && this.ch.grounded) {
           this.vy = JUMP;
           this.jumpT = 0;
           this.game.events.emit('Jump', this.id);
@@ -198,6 +222,8 @@ export class Player extends Actor {
     const vyBefore = this.vy;
     const wasGrounded = this.ch.grounded;
     const moved = this.physicsMove(dt, vx, vz);
+    // No ar indo contra uma parede escalável: agarra (ou se iça, se a borda estiver ao alcance).
+    if (!this.ch.grounded && this.state === 'livre' && this.vy < 3 && this.traversal.tryGrabInAir(mag)) return;
     // Passadas mais longas na corrida: a fase avança menos por metro.
     this.runPhase += moved * dt * (2.7 - 0.6 * clamp((moved - 1) / 6.2, 0, 1));
     this.jumpT = (this.jumpT ?? 9) + dt;
@@ -372,7 +398,7 @@ export class Player extends Actor {
 
   onHit(attacker, dano) {
     if (this.state === 'meditando') this.setState('livre');
-    if (this.state !== 'defesa' && this.state !== 'morto' && this.state !== 'vazio') {
+    if (!['defesa', 'morto', 'vazio', 'escalada', 'manto', 'nadando'].includes(this.state)) {
       this.attack = null;
       this.cast = null;
       this.setState('atingido');
@@ -408,6 +434,25 @@ export class Player extends Actor {
     switch (this.state) {
       case 'morto': pose = poseDead(this.stateT); speed = 10; break;
       case 'meditando': pose = poseMeditate(this.animT); speed = 6; break;
+      case 'escalada': {
+        const c = this.traversal.climb;
+        pose = poseClimb(c?.phase ?? 0, this.animT, c?.side ?? 0);
+        speed = 14;
+        break;
+      }
+      case 'manto': {
+        const m = this.traversal.mantle;
+        pose = poseMantle(m ? m.t / m.duration : 1);
+        speed = 20;
+        break;
+      }
+      case 'nadando': {
+        const sw = this.traversal.swim;
+        const v = this.speedNow ?? 0;
+        pose = v > 0.5 ? poseSwim(sw?.phase ?? 0, clamp(v / 3.8, 0, 1), sw?.under ? 1 : 0) : poseTread(this.animT);
+        speed = 8;
+        break;
+      }
       case 'vazio': pose = this.voidStep ? this.voidStep.pose() : poseIdle(this.animT, this.armed); speed = 18; break;
       case 'defesa': pose = this.armed ? poseDefend(this.animT) : poseMonkBlock(); speed = 22; break;
       case 'esquiva': pose = poseDash(this.stateT); speed = 24; break;
