@@ -9,6 +9,11 @@ export const QUESTS = [
   { id: 'chefe', nome: 'O Mestre Lâmina Rubra', desc: 'Derrote o chefe no círculo de pedra a noroeste do pátio.', evento: 'chefe', meta: 1, recompensa: [['consumivel_pilula_ruptura', 1], ['item_pedras_espirituais', 100]] },
   { id: 'escalada', nome: 'O Penhasco do Eremita', desc: 'Escale o penhasco a noroeste até o topo.', evento: 'penhasco', meta: 1, recompensa: [['recurso_cristais', 3], ['consumivel_pilula_qi', 1]] },
   { id: 'natacao', nome: 'Travessia do Lago', desc: 'Nade 40 metros no lago a leste do pátio.', evento: 'nadar', meta: 40, recompensa: [['consumivel_alimento', 2], ['consumivel_elixir', 1]] },
+  { id: 'flexoes', nome: 'Corpo de Ferro', desc: 'Faça 20 flexões completas (Treinar, sem arma).', evento: 'flexao', meta: 20, recompensa: [['consumivel_alimento', 2]] },
+  { id: 'agachamentos', nome: 'Pernas de Pedra', desc: 'Faça 20 agachamentos completos.', evento: 'agachamento', meta: 20, recompensa: [['consumivel_pilula_cura', 2]] },
+  { id: 'kata', nome: 'Kata do Discípulo', desc: 'Complete 5 katas de punhos.', evento: 'kata', meta: 5, recompensa: [['talisma_protecao', 1]] },
+  { id: 'reflexos', nome: 'Reflexos de Garça', desc: 'Defenda ou esquive 10 golpes do boneco de reflexos (faixa vermelha).', evento: 'reflexos', meta: 10, recompensa: [['consumivel_elixir', 1], ['talisma_fogo', 2]] },
+  { id: 'corrida', nome: 'Vento nos Pés', desc: 'Corra 300 metros.', evento: 'corrida', meta: 300, recompensa: [['consumivel_pilula_qi', 2]] },
   { id: 'ruptura', nome: 'Primeira Ruptura', desc: 'Alcance o reino Despertar do Qi.', evento: 'reino', meta: 1, recompensa: [['artefato_anel', 1]] },
 ];
 

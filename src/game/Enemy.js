@@ -131,6 +131,9 @@ export class Enemy extends Actor {
     this.pattern = this.def.chefe && this.patternIdx % 3 === 2 ? 'sismico' : 'corte';
     this.patternIdx++;
     this.windup = this.pattern === 'sismico' ? 1.0 : this.def.preparo * (this.enraged ? 0.75 : 1);
+    // Varia o golpe: cortes horizontais, revés, de baixo para cima e de cima para baixo.
+    const golpes = ['horizontal', 'reverso', 'descendente', 'ascendente'];
+    this.golpe = this.pattern === 'sismico' ? 'descendente' : golpes[Math.floor(Math.random() * golpes.length)];
     this.setState('preparar');
     if (this.pattern === 'sismico') {
       this.game.vfx.ring(this.pos, 4.5, 0xff2a2a, this.windup, { fill: true });
@@ -146,7 +149,10 @@ export class Enemy extends Actor {
       this.game.vfx.burst({ x: this.pos.x, y: 0.3, z: this.pos.z }, 0x8a6a4a, 40, 7, { size: 0.25, life: 0.8 });
       this.game.cameraRig.shake = 0.4;
     } else {
-      this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.15 * this.scale, z: this.pos.z }, this.yaw, 0xff9a7a, 2.2, this.def.alcance, -0.15);
+      const plano = { horizontal: [-0.15, -1], reverso: [0.25, 1], ascendente: [1.2, 1], descendente: [-1.37, 1] }[this.golpe] ?? [0, 1];
+      this.game.vfx.slashArc({ x: this.pos.x, y: this.pos.y + 1.15 * this.scale, z: this.pos.z }, this.yaw, {
+        raio: this.def.alcance, arco: 2.2, inclinacao: plano[0], sentido: plano[1], cor: 0xff9a7a,
+      });
     }
   }
 
@@ -192,10 +198,10 @@ export class Enemy extends Actor {
       case 'morto': pose = poseDead(this.respawnT); break;
       case 'atingido': pose = poseHurt(this.stateT / 0.35, this.hurtSide ?? 0); break;
       case 'preparar':
-        pose = poseStrike(this.pattern === 'sismico' ? 'estocada' : 'horizontal', 'preparo', clamp(this.stateT / this.windup, 0, 1));
+        pose = poseStrike(this.golpe ?? 'horizontal', 'preparo', clamp(this.stateT / this.windup, 0, 1));
         break;
-      case 'golpe': pose = poseStrike('horizontal', 'ativo', clamp(this.stateT / 0.15, 0, 1)); break;
-      case 'recuperar': pose = poseStrike('horizontal', 'recuperacao', clamp(this.stateT / this.def.recuperacao, 0, 1)); break;
+      case 'golpe': pose = poseStrike(this.golpe ?? 'horizontal', 'ativo', clamp(this.stateT / 0.15, 0, 1)); break;
+      case 'recuperar': pose = poseStrike(this.golpe ?? 'horizontal', 'recuperacao', clamp(this.stateT / this.def.recuperacao, 0, 1)); break;
       default:
         pose = (this.speedNow ?? 0) > 0.4 ? poseRun(this.runPhase, clamp((this.speedNow - 1) / 4, 0, 1), true) : poseIdle(this.animT, true);
     }

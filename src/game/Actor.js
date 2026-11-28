@@ -180,3 +180,85 @@ export class Dummy {
     this.wobble = Math.max(0, this.wobble - dt);
   }
 }
+
+/**
+ * Boneco de reflexos: quando o discípulo fica perto e de frente, ele avisa (braços acendem em
+ * vermelho) e golpeia. Defender, aparar, esquivar ou sair do alcance no tempo certo conta como
+ * reflexo; levar o golpe causa dano leve.
+ */
+export class ReflexDummy extends Dummy {
+  constructor(game, x, z) {
+    super(game, x, z);
+    this.name = 'Boneco de Reflexos';
+    this.estado = 'ocioso';
+    this.timer = 2;
+    this.acertos = 0;
+    const armMat = new THREE.MeshLambertMaterial({ color: 0x5a3a20, flatShading: true });
+    this.armMat = armMat;
+    this.arms = new THREE.Group();
+    this.arms.position.y = 1.35;
+    for (const [len, y, rz] of [[1.5, 0.1, 0.25], [1.2, -0.3, -0.2]]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(len, 0.16, 0.16), armMat);
+      b.position.y = y;
+      b.rotation.z = rz;
+      b.castShadow = true;
+      this.arms.add(b);
+    }
+    this.mesh.add(this.arms);
+    // Faixa vermelha marca o boneco de reflexos.
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.56), new THREE.MeshLambertMaterial({ color: 0x9e1f22 }));
+    faixa.position.y = 1.7;
+    this.mesh.add(faixa);
+  }
+
+  update(dt) {
+    super.update(dt);
+    const g = this.game;
+    const p = g.player;
+    const dx = p.pos.x - this.pos.x;
+    const dz = p.pos.z - this.pos.z;
+    const dist = Math.hypot(dx, dz);
+    const perto = p.alive && dist < 2.6 && Math.abs(p.pos.y - this.pos.y) < 1;
+    this.timer -= dt;
+    if (this.estado === 'ocioso') {
+      this.arms.rotation.y += dt * 0.6;
+      if (perto && this.timer <= 0) {
+        this.estado = 'aviso';
+        this.timer = 0.5;
+        this.alvoYaw = Math.atan2(dx, dz);
+      } else if (!perto) this.timer = Math.max(this.timer, 1.2);
+    } else if (this.estado === 'aviso') {
+      // Gira os braços na direção do discípulo e acende em vermelho (telegraph).
+      const want = this.alvoYaw + Math.PI / 2;
+      this.arms.rotation.y += (want - this.arms.rotation.y) * Math.min(1, dt * 10);
+      this.armMat.emissive.setHex(Math.floor(this.timer * 14) % 2 ? 0x881111 : 0x330000);
+      if (this.timer <= 0) this.golpe(perto, dist);
+    } else if (this.estado === 'golpe') {
+      this.arms.rotation.y += dt * 14;
+      if (this.timer <= 0) {
+        this.estado = 'ocioso';
+        this.timer = 1.4 + Math.random() * 0.9;
+        this.armMat.emissive.setHex(0);
+      }
+    }
+  }
+
+  golpe(perto, dist) {
+    const g = this.game;
+    const p = g.player;
+    this.estado = 'golpe';
+    this.timer = 0.25;
+    g.audio.play('golpe');
+    if (!perto && dist > 2.6) return;
+    const defendeu = (p.state === 'defesa' && p.isBlocking(this)) || p.invuln > 0 || p.parryT > 0 || p.state === 'esquiva' || dist > 2.4;
+    if (defendeu) {
+      this.acertos++;
+      g.vfx.burst(p.center, 0xffd24a, 12, 3, { size: 0.1, life: 0.4 });
+      g.vfx.damageNumber({ x: p.pos.x, y: p.pos.y + 2.1, z: p.pos.z }, 'Reflexo!', 'cura');
+      g.onReflexSuccess();
+    } else {
+      g.combat.applyRawDamage(p, 4, 'recebido');
+      p.onHit(this, 4);
+    }
+  }
+}

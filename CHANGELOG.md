@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — Golpes variados e treinamentos
+
+### Adicionado
+- **Combo de espada em 5 golpes:** horizontal (direita → esquerda), revés (esquerda → direita), ascendente (de baixo para cima, lança o alvo), descendente com as duas mãos e estocada final que empurra. O rastro de cada corte aparece no plano do golpe (horizontal, diagonal ou vertical), mais forte na ponta.
+- **Combo de punhos em 6 golpes:** jab, direto, cotovelada, chute baixo, gancho e chute alto giratório. Chutes com perna de apoio flexionada, giro do quadril, tronco inclinado e guarda alta; rastro verde nos chutes e dourado nos socos.
+- Sem arma (mãos livres): jab e empurrão de palma.
+- Inimigos variam entre corte horizontal, revés, ascendente e descendente.
+- **Treinamentos:** botão Treinar (mãos livres) com flexão, agachamento e kata de punhos; a repetição só conta com o ciclo completo, gasta fôlego e aumenta a fadiga. Corrida conta a distância correndo. Boneco de reflexos (faixa vermelha) avisa e golpeia: defender, aparar ou esquivar no tempo certo conta como reflexo.
+- Missões: Corpo de Ferro, Pernas de Pedra, Kata do Discípulo, Reflexos de Garça e Vento nos Pés.
+- Laboratório: combos completos de espada e punhos, flexão e agachamento.
+
 ## 0.5.0 — Posturas, barra de itens, escalada e natação
 
 ### Adicionado

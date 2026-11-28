@@ -1,7 +1,7 @@
 {
   "name": "murim",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "MURIM — RPG de cultivo Murim em voxel 3D (fatia de teste)",
   "scripts": {

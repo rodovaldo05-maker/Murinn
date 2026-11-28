@@ -324,3 +324,11 @@ img { pointer-events: none; }
 .btn-acao.sacar.ativo { border-color: var(--ouro-claro); box-shadow: 0 0 12px var(--ouro); }
 .hud-coluna-direita { top: 236px; flex-direction: row; gap: 8px; }
 .hud-coluna-direita .btn-quadrado { width: 46px; height: 46px; }
+
+/* ---- Seletor de treino ---- */
+.escolha-treino { position: absolute; right: 250px; bottom: 300px; display: none; flex-direction: column; gap: 6px; padding: 10px; background: var(--painel); border: 2px solid var(--ouro); border-radius: 6px; pointer-events: auto; z-index: 15; max-width: 260px; }
+.escolha-treino.aberto { display: flex; }
+.escolha-treino b { color: var(--ouro-claro); letter-spacing: 2px; }
+.btn-treino { display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 48px; background: #120f16; border: 1px solid var(--ouro-escuro); border-radius: 4px; text-align: left; }
+.btn-treino img { width: 36px; height: 36px; }
+.escolha-treino small { font-size: 11px; opacity: .75; }

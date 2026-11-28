@@ -12,7 +12,7 @@ import { createRng } from '../core/Rng.js';
 import { AudioBus } from '../audio/AudioBus.js';
 import { Player } from './Player.js';
 import { Enemy } from './Enemy.js';
-import { Dummy } from './Actor.js';
+import { Dummy, ReflexDummy } from './Actor.js';
 import { Combat } from './Combat.js';
 import { QUESTS, advance, claim, createQuestState } from './Quests.js';
 import {
@@ -51,7 +51,8 @@ export class Game {
 
     const [sx, sz] = this.state.pos ?? this.arena.spawn;
     this.player = new Player(this, { x: sx, y: 0.2, z: sz });
-    this.dummies = this.arena.dummySpots.map(([x, z]) => new Dummy(this, x, z));
+    // O boneco do meio é o de reflexos.
+    this.dummies = this.arena.dummySpots.map(([x, z], i) => (i === 2 ? new ReflexDummy(this, x, z) : new Dummy(this, x, z)));
     this.enemies = [
       ...this.arena.enemySpots.map((s) => new Enemy(this, 'bandido', s)),
       new Enemy(this, 'chefe', this.arena.bossSpot),
@@ -278,6 +279,12 @@ export class Game {
     if (!fonte.startsWith('golpe') && target instanceof Enemy) this.questEvent('tecnica');
     const sk = skills.tecnicas[fonte];
     if (sk) this.state.afinidades[sk.elemento] = Math.min(100, (this.state.afinidades[sk.elemento] ?? 0) + 0.5);
+    this.checkStageChange();
+  }
+
+  onReflexSuccess() {
+    gainProgress(this.state.cultivo, 'treino_reflexos', 2.2 * this.trainBoost, { desafio: 1.2 }, this.time);
+    this.questEvent('reflexos');
     this.checkStageChange();
   }
 

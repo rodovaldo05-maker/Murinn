@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import './lab.css';
 import { NexusRig, OUTFITS, PROFILES, SKINS, preloadNexus } from '../render/NexusRig.js';
-import { attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
+import { fistPose, poseFlexao, poseAgachamento, attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
 import { VoidStep } from '../game/VoidStep.js';
 import * as Save from '../persistence/SaveManager.js';
+import skillsData from '../data/skills.json';
 
 const canvas = document.getElementById('cena');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -51,6 +52,10 @@ const POSES = {
   defesa: { nome: 'Defesa', f: () => poseDefend() },
   palma: { nome: 'Palma', f: (t) => poseCast('palma', (t * 0.8) % 1) },
   meditar: { nome: 'Meditar', f: (t) => poseMeditate(t) },
+  comboEspada: { nome: 'Combo de espada', f: (t) => comboPose(SWORD, t, true) },
+  comboPunhos: { nome: 'Combo de punhos', f: (t) => comboPose(FISTS, t, false) },
+  flexao: { nome: 'Flexão', f: (t) => poseFlexao((t % 1.3) / 1.3) },
+  agachamento: { nome: 'Agachamento', f: (t) => poseAgachamento((t % 1.2) / 1.2) },
   socos: { nome: 'Socos (monge)', f: (t) => { const c = t % 1.8; const i = Math.floor(c / 0.45); const e = attackPulse(c - i * 0.45, 0.2, 0.3); return [posePunch(false, e), posePunch(true, e, true), poseUppercut(e), poseKick(false, e, true)][i]; } },
   joelhada: { nome: 'Joelhada (monge)', f: (t) => poseKnee(false, attackPulse(t % 0.8, 0.35, 0.4)) },
   palmaMonge: { nome: 'Palma (monge)', f: (t) => poseMonkPalm(Math.min(1, (t % 1.4) / 0.5)) },
@@ -75,6 +80,25 @@ function voidPose(t) {
     c -= d;
   }
   return {};
+}
+
+const SWORD = skillsData.ataqueBasico.combo;
+const FISTS = skillsData.ataqueDesarmado.combo;
+/** Toca um combo inteiro em loop: preparo → ativo → recuperação de cada golpe. */
+function comboPose(combo, t, armado) {
+  const total = combo.reduce((n, g) => n + g.preparo + g.ativo + g.recuperacao, 0) + 0.4;
+  let c = t % total;
+  for (const g of combo) {
+    const d = g.preparo + g.ativo + g.recuperacao;
+    if (c < d) {
+      if (!armado) return fistPose(g.golpe, attackPulse(c, g.preparo + g.ativo * 0.5, (g.preparo + g.ativo) * 1.6), c / d);
+      if (c < g.preparo) return poseStrike(g.golpe, 'preparo', c / g.preparo);
+      if (c < g.preparo + g.ativo) return poseStrike(g.golpe, 'ativo', (c - g.preparo) / g.ativo);
+      return poseStrike(g.golpe, 'recuperacao', (c - g.preparo - g.ativo) / g.recuperacao);
+    }
+    c -= d;
+  }
+  return poseIdle(t, armado);
 }
 
 const VISTAS = { frente: ['Frente', 0], lado: ['Lado', Math.PI / 2], costas: ['Costas', Math.PI], tres: ['3/4', Math.PI / 4] };
@@ -229,7 +253,7 @@ function frame() {
   const ty = st.foco ?? (st.pose === 'meditar' ? 0.6 : 0.95);
   for (const b of bodies) {
     // Golpes do monge são desarmados: guarda a arma enquanto essas poses estão ativas.
-    const want = st.traje === 'base' || st.traje === 'monge' || ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio'].includes(st.pose) ? null : b.weaponKind;
+    const want = st.traje === 'base' || st.traje === 'monge' || ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio', 'comboPunhos', 'flexao', 'agachamento'].includes(st.pose) ? null : b.weaponKind;
     if (b.shownWeapon !== want) {
       b.setWeapon(want);
       b.shownWeapon = want;

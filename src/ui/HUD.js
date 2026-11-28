@@ -4,6 +4,7 @@ import skills from '../data/skills.json';
 import { ITEMS } from '../inventory/Inventory.js';
 import { progressNeeded, REALMS } from '../cultivation/Cultivation.js';
 import { Menu } from './Menu.js';
+import { TREINOS } from '../game/Training.js';
 
 const icon = (id) => `icons/${id}.png`;
 const el = (tag, cls, html = '') => {
@@ -361,6 +362,25 @@ export class HUD {
     this.drawMinimap();
   }
 
+  /** Seletor de exercício (botão Treinar, postura sem arma). */
+  toggleTrainingChooser() {
+    if (!this.trainChooser) {
+      this.trainChooser = el('div', 'escolha-treino');
+      this.trainChooser.innerHTML = '<b>Treinar</b>';
+      for (const [id, t] of Object.entries(TREINOS)) {
+        const b = el('button', 'btn-treino', `<img src="${icon(t.icone)}" alt=""><span>${t.nome}</span>`);
+        b.onclick = () => {
+          this.trainChooser.classList.remove('aberto');
+          this.game.player.training.start(id);
+        };
+        this.trainChooser.appendChild(b);
+      }
+      this.trainChooser.appendChild(el('small', '', 'Reflexos: fique diante do boneco de faixa vermelha e defenda.<br>Corrida: corra para treinar.'));
+      this.root.appendChild(this.trainChooser);
+    }
+    this.trainChooser.classList.toggle('aberto');
+  }
+
   /** Barra de itens: ícone, quantidade, recarga e destaque do que está sendo segurado. */
   updateHotbar() {
     const g = this.game;
@@ -426,7 +446,7 @@ export class HUD {
           btn.querySelector('.recarga').style.background = 'none';
           btn.classList.remove('sem-qi', 'tecnica-equipada');
         }
-        btn.classList.toggle('ativo', (a.acao === 'correr' && p.sprinting) || (a.acao === 'meditar' && p.state === 'meditando'));
+        btn.classList.toggle('ativo', (a.acao === 'correr' && p.sprinting) || (a.acao === 'meditar' && p.state === 'meditando') || (a.acao === 'treinar' && p.state === 'treinando'));
       }
     });
     show(this.defendBtn, b.defesa, 'ui_defender', 'Defender');

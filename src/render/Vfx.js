@@ -74,6 +74,35 @@ export class Vfx {
     this.addTransient(holder, 0.22, (o, k) => { mat.opacity = 0.85 * k; o.scale.setScalar(1 + (1 - k) * 0.25); }, [geo, mat]);
   }
 
+  /**
+   * Rastro de golpe no plano certo. inclinacao gira o plano em volta da direção do golpe:
+   * 0 = horizontal, π/2 = vertical (sobe/desce), ±π/4 = diagonal. sentido 1/-1 inverte a varredura.
+   */
+  slashArc(origin, yaw, { raio = 1.8, arco = 2.2, inclinacao = 0, cor = 0xe8f6ff, largura = 0.35, sentido = 1, duracao = 0.24 } = {}) {
+    const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    const up = new THREE.Vector3(0, 1, 0);
+    const y = right.clone().multiplyScalar(Math.cos(inclinacao) * sentido).addScaledVector(up, Math.sin(inclinacao));
+    const z = new THREE.Vector3().crossVectors(f, y);
+    const basis = new THREE.Matrix4().makeBasis(f, y, z);
+    const geo = new THREE.RingGeometry(raio - largura, raio, 20, 1, -arco / 2, arco);
+    // Cores do rastro: mais intensas na ponta do golpe (fim da varredura).
+    const cols = [];
+    const pos = geo.attributes.position;
+    const c = new THREE.Color(cor);
+    for (let i = 0; i < pos.count; i++) {
+      const a = Math.atan2(pos.getY(i), pos.getX(i));
+      const k = 0.35 + 0.65 * ((a + arco / 2) / arco);
+      cols.push(c.r * k, c.g * k, c.b * k);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const m = new THREE.Mesh(geo, mat);
+    m.quaternion.setFromRotationMatrix(basis);
+    m.position.set(origin.x, origin.y, origin.z);
+    this.addTransient(m, duracao, (o, k) => { mat.opacity = 0.9 * k; o.scale.setScalar(1 + (1 - k) * 0.18); }, [geo, mat]);
+  }
+
   /** Círculo no chão: aviso (telegraph) ou explosão. */
   ring(pos, radius, color, duration, { fill = false, grow = false } = {}) {
     const geo = fill ? new THREE.CircleGeometry(radius, 32) : new THREE.RingGeometry(radius * 0.86, radius, 40);

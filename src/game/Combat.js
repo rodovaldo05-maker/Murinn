@@ -17,7 +17,7 @@ export class Combat {
     return g.player.alive ? [g.player] : [];
   }
 
-  meleeSweep(attacker, attackId, { dano, alcance, arco, fonte }) {
+  meleeSweep(attacker, attackId, { dano, alcance, arco, fonte, knock = 2.5 }) {
     for (const t of this.targetsOf(attacker)) {
       const dx = t.pos.x - attacker.pos.x;
       const dz = t.pos.z - attacker.pos.z;
@@ -26,7 +26,7 @@ export class Combat {
       let ang = Math.atan2(dx, dz) - attacker.yaw;
       ang = Math.atan2(Math.sin(ang), Math.cos(ang));
       if (Math.abs(ang) > arco / 2 && dist > 0.4) continue;
-      if (this.hits.tryHit(attackId, t.id)) this.applyHit(attacker, t, dano, { fonte, knock: 2.5 });
+      if (this.hits.tryHit(attackId, t.id)) this.applyHit(attacker, t, dano, { fonte, knock });
     }
   }
 

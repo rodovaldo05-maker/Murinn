@@ -238,6 +238,18 @@ const STRIKES = {
     hit: { ...GUARD, pelvis: [0, 0.35, 0], spine: [0.07, 0.4, 0], chest: [0.08, 0.5, 0], head: [0, -0.5, 0], uaR: [-1.4, 1.0, -0.9], faR: [-0.08, 0, 0], uaL: [-0.2, 0, 0.6], thL: [-0.65, 0, 0.08], shL: [0.6, 0, 0], thR: [0.5, 0, -0.08], drop: -0.16 },
     follow: { ...GUARD, pelvis: [0, 0.45, 0], spine: [0.05, 0.5, 0], chest: [0.05, 0.6, 0], head: [0, -0.55, 0], uaR: [-1.0, 1.3, -1.1], faR: [-0.4, 0, 0], thL: [-0.6, 0, 0.08], shL: [0.55, 0, 0], drop: -0.13 },
   },
+  // De baixo para cima: lâmina baixa atrás do quadril sobe em diagonal até acima da cabeça.
+  ascendente: {
+    wind: { ...GUARD, pelvis: [0, 0.3, 0], spine: [0.2, 0.3, 0], chest: [0.2, 0.4, 0], head: [-0.1, -0.3, 0], uaR: [0.35, 0.35, -0.45], faR: [-0.45, 0, 0], uaL: [-0.5, 0, 0.55], thL: [-0.5, 0, 0.08], shL: [0.9, 0, 0], thR: [0.3, 0, -0.08], shR: [0.7, 0, 0], drop: -0.24 },
+    hit: { ...GUARD, pelvis: [0, -0.25, 0], spine: [-0.1, -0.25, 0], chest: [-0.15, -0.35, 0], head: [-0.25, 0.25, 0], uaR: [-2.65, -0.35, -0.25], faR: [-0.15, 0, 0], uaL: [0.2, 0, 0.6], faL: [-0.7, 0, 0], thL: [-0.55, 0, 0.08], shL: [0.4, 0, 0], thR: [0.35, 0, -0.08], shR: [0.15, 0, 0], drop: -0.02 },
+    follow: { ...GUARD, pelvis: [0, -0.3, 0], spine: [-0.12, -0.3, 0], chest: [-0.18, -0.4, 0], head: [-0.3, 0.3, 0], uaR: [-2.95, -0.6, 0.15], faR: [-0.35, 0, 0], uaL: [0.15, 0, 0.6], thL: [-0.5, 0, 0.08], shL: [0.35, 0, 0], drop: -0.03 },
+  },
+  // De cima para baixo: ergue a lâmina com as duas mãos atrás da cabeça e desce com o peso do corpo.
+  descendente: {
+    wind: { ...GUARD, pelvis: [0, 0.1, 0], spine: [-0.15, 0.05, 0], chest: [-0.2, 0.05, 0], head: [-0.2, 0, 0], uaR: [-2.9, 0.25, -0.25], faR: [-1.55, 0, 0], uaL: [-2.7, -0.2, 0.3], faL: [-1.4, 0, 0], thL: [-0.25, 0, 0.07], shL: [0.3, 0, 0], thR: [0.25, 0, -0.07], drop: -0.03, punhoL: 0.9 },
+    hit: { ...GUARD, pelvis: [0, -0.05, 0], spine: [0.3, 0, 0], chest: [0.35, -0.05, 0], head: [0.1, 0, 0], uaR: [-1.15, 0, -0.08], faR: [-0.05, 0, 0], uaL: [-1.05, -0.35, 0.15], faL: [-0.45, 0, 0], thL: [-0.9, 0, 0.08], shL: [0.85, 0, 0], thR: [0.55, 0, -0.08], shR: [0.3, 0, 0], drop: -0.25, punhoL: 0.9 },
+    follow: { ...GUARD, spine: [0.4, 0, 0], chest: [0.45, -0.05, 0], uaR: [-0.65, 0, -0.1], faR: [-0.1, 0, 0], uaL: [-0.6, -0.3, 0.15], faL: [-0.5, 0, 0], thL: [-0.85, 0, 0.08], shL: [0.85, 0, 0], thR: [0.5, 0, -0.08], drop: -0.27, punhoL: 0.9 },
+  },
   estocada: {
     wind: { ...GUARD, pelvis: [0, 0.3, 0], spine: [-0.02, 0.3, 0], chest: [-0.05, 0.35, 0], uaR: [0.35, 0, -0.3], faR: [-1.85, 0, 0], uaL: [-0.9, 0, 0.3], faL: [-0.4, 0, 0], thL: [-0.25, 0, 0.07], thR: [0.4, 0, -0.07], shR: [0.45, 0, 0], drop: -0.13 },
     hit: { ...GUARD, pelvis: [0, -0.2, 0], spine: [0.12, -0.15, 0], chest: [0.15, -0.2, 0], head: [-0.15, 0.2, 0], uaR: [-1.6, 0, -0.05], faR: [0, 0, 0], uaL: [0.75, 0, 0.4], faL: [-0.3, 0, 0], thL: [-1.1, 0, 0.07], shL: [1.0, 0, 0], thR: [0.8, 0, -0.07], shR: [0.1, 0, 0], drop: -0.26 },
@@ -360,13 +372,93 @@ export function poseKnee(esquerdo, e) {
 }
 
 export function poseKick(esquerdo, e, alto = false) {
+  // Chute frontal: perna de apoio flexiona, quadril avança, tronco inclina para trás, guarda alta.
   const p = poseMonkGuard();
   const leg = esquerdo ? 'R' : 'L';
-  p[`th${leg}`] = [-(alto ? 1.5 : 0.85) * e, 0, 0];
-  p[`sh${leg}`] = [0.8 * (1 - e) + 0.12, 0, 0];
-  p[`ft${leg}`] = [0.16, 0, 0];
-  p.chest = [-e * 0.12, 0, 0];
+  const apoio = esquerdo ? 'L' : 'R';
+  const s = esquerdo ? 1 : -1;
+  const chamber = Math.min(1, e * 1.6);
+  p[`th${leg}`] = [-(alto ? 1.65 : 0.95) * e - 0.35 * chamber * (1 - e), 0, 0];
+  p[`sh${leg}`] = [1.4 * chamber * (1 - e) + 0.08, 0, 0];
+  p[`ft${leg}`] = [alto ? -0.3 : 0.2, 0, 0];
+  p[`th${apoio}`] = [0.1, 0, s * 0.05];
+  p[`sh${apoio}`] = [0.35, 0, 0];
+  p.pelvis = [-0.1 * e, s * 0.2 * e, 0];
+  p.chest = [-(alto ? 0.3 : 0.15) * e, -s * 0.15 * e, 0];
+  p.uaL = [-0.9, 0, 0.25 + 0.3 * e];
+  p.uaR = [-0.9, 0, -0.25 - 0.3 * e];
+  p.faL = [-1.3, 0, 0];
+  p.faR = [-1.3, 0, 0];
+  p.drop = -0.06;
+  p.punhoL = 1;
+  p.punhoR = 1;
   return p;
+}
+
+/** Chute alto giratório (finalizador): o quadril gira e a perna varre de lado na altura da cabeça. */
+export function poseRoundhouse(e) {
+  const p = poseMonkGuard();
+  const turn = ease.inOut(e);
+  p.pelvis = [0, -1.1 * turn, 0];
+  p.spine = [0, 0.25 * turn, 0];
+  p.chest = [-0.15 * turn, 0.35 * turn, -0.35 * turn];
+  p.head = [0, 0.6 * turn, 0.2 * turn];
+  p.thL = [-0.9 * e, 0, 1.25 * e];
+  p.shL = [0.9 * (1 - e) + 0.1, 0, 0];
+  p.ftL = [-0.2, 0, 0];
+  p.thR = [0.05, 0, -0.08];
+  p.shR = [0.3, 0, 0];
+  p.uaL = [-0.5, 0, 0.9 * turn + 0.2];
+  p.uaR = [-1.0, 0, -0.5];
+  p.faL = [-0.6, 0, 0];
+  p.faR = [-1.4, 0, 0];
+  p.drop = -0.05;
+  p.punhoL = 1;
+  p.punhoR = 1;
+  return p;
+}
+
+/** Empurrão de palma (postura sem arma). */
+export function posePalmPush(e) {
+  const p = poseMonkGuard();
+  p.uaL = [-0.6 - 0.9 * e, 0, 0.12];
+  p.faL = [-1.3 + 1.2 * e, 0, 0];
+  p.haL = [-0.6 * e, 0, 0];
+  p.chest = [0.1 * e, -0.3 * e, 0];
+  p.thR = [-0.45 * e - 0.25, 0, -0.05];
+  p.shR = [0.5, 0, 0];
+  p.punhoL = 0.05;
+  return p;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Treinamento físico (ciclo completo: descida, fundo, subida, retorno).
+
+/**
+ * Flexão: k 0..1 no ciclo. Prancha reta inclinada ~24° (cabeça acima dos pés): o corpo gira no
+ * quadril, pés no chão, braços na vertical sob os ombros; no fundo os cotovelos dobram e o tronco desce.
+ */
+export function poseFlexao(k) {
+  const down = Math.sin(Math.min(1, k) * Math.PI);
+  const tilt = 1.15 + 0.2 * down; // inclinação do corpo (rad a partir da vertical)
+  return {
+    pelvis: [tilt, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [-0.35, 0, 0], head: [-0.25, 0, 0],
+    uaL: [-tilt + 0.75 * down, 0, 0.22 + 0.4 * down], faL: [-1.45 * down, 0, 0], haL: [1.0 - 0.3 * down, 0, 0],
+    uaR: [-tilt + 0.75 * down, 0, -0.22 - 0.4 * down], faR: [-1.45 * down, 0, 0], haR: [1.0 - 0.3 * down, 0, 0],
+    thL: [0, 0, 0.04], shL: [0, 0, 0], thR: [0, 0, -0.04], shR: [0, 0, 0],
+    drop: -0.47 - 0.17 * down, punhoL: 0, punhoR: 0,
+  };
+}
+
+/** Agachamento: coxas paralelas ao chão no fundo, braços estendidos à frente para equilibrar. */
+export function poseAgachamento(k) {
+  const down = Math.sin(Math.min(1, k) * Math.PI);
+  return {
+    spine: [0.25 * down, 0, 0], chest: [0.2 * down, 0, 0], head: [-0.3 * down, 0, 0],
+    uaL: [-1.5 * down - 0.1, 0, 0.12], faL: [-0.1, 0, 0], uaR: [-1.5 * down - 0.1, 0, -0.12], faR: [-0.1, 0, 0],
+    thL: [-1.45 * down, 0, 0.14], shL: [2.05 * down, 0, 0], thR: [-1.45 * down, 0, -0.14], shR: [2.05 * down, 0, 0],
+    drop: -0.44 * down, punhoL: 0.6, punhoR: 0.6,
+  };
 }
 
 /** Defesa de mãos cruzadas do monge. */
@@ -456,4 +548,19 @@ export function poseTread(t) {
     thL: [-0.65 + 0.45 * b, 0, 0.12], shL: [1.0 + 0.45 * c, 0, 0], thR: [-0.65 - 0.45 * b, 0, -0.12], shR: [1.0 - 0.45 * c, 0, 0],
     drop: 0, punhoL: 0, punhoR: 0,
   };
+}
+
+/** Pose de cada golpe de mãos/pés pelo nome (e = pulso do golpe, k = progresso total 0..1). */
+export function fistPose(golpe, e, k = 0) {
+  switch (golpe) {
+    case 'jab': return posePunch(false, e);
+    case 'direto': return posePunch(true, e, true);
+    case 'cotovelada': return poseElbow(true, e);
+    case 'chute_baixo': return poseKick(false, e, false);
+    case 'gancho': return poseUppercut(e);
+    case 'chute_alto': return poseRoundhouse(Math.max(e, k < 0.5 ? ease.inOut(k * 2) * 0.9 : e));
+    case 'joelhada': return poseKnee(false, e);
+    case 'empurrao': return posePalmPush(e);
+    default: return posePunch(false, e);
+  }
 }
