@@ -1,5 +1,5 @@
 // Poses procedurais: rotações euler [x, y, z] por articulação. X positivo leva o membro para trás.
-// Usadas pelo BodyRig (src/render/BodyRig.js).
+// Aplicadas aos corpos NEXUS pelo NexusRig (src/render/NexusRig.js).
 
 
 export function poseIdle(t) {

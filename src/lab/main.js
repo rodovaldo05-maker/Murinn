@@ -1,8 +1,7 @@
-// Laboratório de Corpos: compara biotipos, trajes, peles, poses e vistas do BodyRig.
+// Laboratório de Corpos: compara biotipos, trajes, peles, poses e vistas dos corpos NEXUS.
 import * as THREE from 'three';
 import './lab.css';
-import { BodyRig, OUTFITS, PROFILES, SKINS } from '../render/BodyRig.js';
-import { NexusRig, preloadNexus } from '../render/NexusRig.js';
+import { NexusRig, OUTFITS, PROFILES, SKINS, preloadNexus } from '../render/NexusRig.js';
 import { attackPulse, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
 import { VoidStep } from '../game/VoidStep.js';
 import * as Save from '../persistence/SaveManager.js';
@@ -93,9 +92,7 @@ function rebuild() {
   for (const b of bodies) { scene.remove(b.root); b.dispose(); }
   const ids = st.comparar ? Object.keys(PROFILES) : [st.perfil];
   bodies = ids.map((perfil, i) => {
-    const b = st.nexus
-      ? new NexusRig({ perfil, roupa: st.traje === 'base' ? 'mestre' : st.traje, pele: SKINS[st.pele] })
-      : new BodyRig({ perfil, roupa: st.traje, pele: SKINS[st.pele], contorno: true });
+    const b = new NexusRig({ perfil, roupa: st.traje, pele: SKINS[st.pele] });
     b.weaponKind = st.traje === 'mestre' ? 'arma_lanca' : 'arma_espada_reta';
     if (st.traje !== 'base' && st.traje !== 'monge') b.setWeapon(b.weaponKind);
     b.root.position.x = st.comparar ? (i - (ids.length - 1) / 2) * 0.85 : 0;
@@ -133,7 +130,7 @@ function measure() {
   b.root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.root);
   let tris = 0;
-  for (const b2 of bodies) b2.root.traverse((o) => { if (o.isMesh && !o.userData.contorno) tris += o.geometry.attributes.position.count / 3; });
+  for (const b2 of bodies) b2.root.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
   const meshes = bodies.reduce((n, b2) => { let k = 0; b2.root.traverse((o) => { if (o.isMesh && !o.userData.contorno) k++; }); return n + k; }, 0);
   document.getElementById('medidas').innerHTML = `<b>${(box.max.y - box.min.y).toFixed(2)} m</b> altura · <b>${(box.max.x - box.min.x).toFixed(2)} m</b> ombro a ombro (pose A)<br>${meshes} malhas · ${Math.round(tris).toLocaleString('pt-BR')} triângulos · ${Object.keys(b.joints).length} articulações`;
 }
@@ -158,10 +155,10 @@ function renderButtons() {
   options('vistas', Object.entries(VISTAS).map(([k, v]) => [k, v[0]]), st.vista, (k) => { st.vista = k; yaw = VISTAS[k][1]; renderButtons(); });
 }
 
-for (const id of ['girar', 'juntas', 'comparar', 'nexus']) {
+for (const id of ['girar', 'juntas', 'comparar']) {
   document.getElementById(id).onchange = (e) => {
     st[id] = e.target.checked;
-    if (id === 'comparar' || id === 'nexus') rebuild();
+    if (id === 'comparar') rebuild();
     if (id === 'juntas') jointDots.visible = st.juntas;
   };
 }
@@ -220,10 +217,11 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   t += dt;
   if (st.girar) yaw += dt * 0.5;
+  if (st.yaw !== undefined) yaw = st.yaw;
   const pose = POSES[st.pose].f(t);
   for (const b of bodies) b.apply(pose, dt, 12);
   const wide = camera.aspect < 1 ? 1.35 : 1;
-  const ty = st.pose === 'meditar' ? 0.6 : 0.95;
+  const ty = st.foco ?? (st.pose === 'meditar' ? 0.6 : 0.95);
   for (const b of bodies) {
     // Golpes do monge são desarmados: guarda a arma enquanto essas poses estão ativas.
     const want = st.traje === 'base' || st.traje === 'monge' || ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio'].includes(st.pose) ? null : b.weaponKind;
@@ -243,4 +241,4 @@ function frame() {
 await preloadNexus();
 rebuild();
 frame();
-window.__lab = { st, bodies: () => bodies, rebuild };
+window.__lab = { st, bodies: () => bodies, rebuild, zoom: (d) => { dist = d; } };

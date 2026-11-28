@@ -27,7 +27,7 @@ const MAX_SUBSTEPS = 4;
 
 export class Game {
   static async create(canvas, ui) {
-    const [physics] = await Promise.all([PhysicsWorld.create(), preloadNexus(['musculoso'])]);
+    const [physics] = await Promise.all([PhysicsWorld.create(), preloadNexus()]);
     return new Game(canvas, ui, physics);
   }
 

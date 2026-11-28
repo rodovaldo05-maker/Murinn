@@ -1,6 +1,5 @@
 // Base de personagens: cápsula física, rig voxel, vida, estados alterados e interpolação visual.
 import * as THREE from 'three';
-import { BodyRig } from '../render/BodyRig.js';
 import { NexusRig } from '../render/NexusRig.js';
 import skills from '../data/skills.json';
 
@@ -15,7 +14,7 @@ export class Actor {
     this.team = team;
     this.scale = scale;
     this.radius = 0.38 * scale;
-    this.rig = body.nexus ? new NexusRig({ ...body, scale }) : new BodyRig({ ...body, scale, contorno: game.renderer.qualityName !== 'baixo' });
+    this.rig = new NexusRig({ ...body, scale });
     game.renderer.scene.add(this.rig.root);
     this.ch = game.physics.createCharacter(pos, 0.35 * scale, 0.55 * scale);
     this.pos = new THREE.Vector3(pos.x, pos.y, pos.z);

@@ -1,7 +1,7 @@
 // Jogador: locomoção, combo de espada, defesa, esquiva, técnicas, meditação, fôlego e Qi.
 import { Actor } from './Actor.js';
 import { VoidStep } from './VoidStep.js';
-import { BodyRig, SKINS } from '../render/BodyRig.js';
+import { NexusRig, SKINS } from '../render/NexusRig.js';
 import { attackPulse, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
@@ -62,7 +62,7 @@ export class Player extends Actor {
   rebuildBody() {
     const scene = this.game.renderer.scene;
     const old = this.rig;
-    this.rig = new BodyRig({ ...playerBody(this.game), contorno: this.game.renderer.qualityName !== 'baixo' });
+    this.rig = new NexusRig(playerBody(this.game));
     this.rig.root.position.copy(old.root.position);
     this.rig.root.rotation.copy(old.root.rotation);
     scene.remove(old.root);

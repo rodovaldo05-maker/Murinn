@@ -1,7 +1,7 @@
 // Inimigos com IA de estados: patrulha, perseguição, preparo telegrafado, golpe, recuperação.
 import { Actor } from './Actor.js';
 import { poseDead, poseHurt, poseIdle, poseRun, poseStrike } from '../animation/Poses.js';
-import { SKINS } from '../render/BodyRig.js';
+import { SKINS } from '../render/NexusRig.js';
 import { clamp } from '../core/Rng.js';
 
 const TYPES = {
@@ -12,7 +12,7 @@ const TYPES = {
     saque: [['recurso_ervas', 1, 0.6], ['item_pedras_espirituais', 8, 1], ['consumivel_pilula_cura', 1, 0.25]],
   },
   chefe: {
-    name: 'Mestre Bandido Lâmina Rubra', body: () => ({ nexus: true, perfil: 'musculoso', roupa: 'mestre', pele: SKINS.morena }), scale: 1.3, hpMax: 650, ataque: 16, defesa: 8,
+    name: 'Mestre Bandido Lâmina Rubra', body: () => ({ perfil: 'musculoso', roupa: 'mestre', pele: SKINS.morena }), scale: 1.25, hpMax: 650, ataque: 16, defesa: 8,
     velocidade: 3.9, visao: 15, alcance: 2.5, dano: 18, preparo: 0.5, recuperacao: 0.6, respawn: 40,
     progresso: 40, desafio: 1.6, arma: 'arma_lanca', chefe: true,
     saque: [['consumivel_pilula_ruptura', 1, 1], ['item_pedras_espirituais', 80, 1], ['consumivel_elixir', 1, 1]],

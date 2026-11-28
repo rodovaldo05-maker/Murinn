@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — Todos os personagens com corpo NEXUS
+
+### Alterado
+- Jogador, bandidos e chefe usam os corpos-base do NEXUS (Padrão, Feminino, Musculoso, Largo). O corpo procedural anterior foi removido.
+- Mãos do NEXUS trocadas pelas mãos do MURIM (palma, 4 dedos em duas falanges, polegar), maiores para acompanhar os antebraços.
+- Pegada: o cabo atravessa o punho fechado; a lâmina sai pelo lado do polegar e o pomo pelo lado do dedo mínimo.
+- Tampões chanfrados nos ombros, cotovelos, quadris, joelhos e tornozelos, medidos no próprio modelo, cobrindo as frestas ao dobrar.
+- Rosto refeito: olhos, sobrancelhas, nariz curto e boca fina rentes ao rosto.
+- Personagem feminina sem roupa no tronco usa blusa preta.
+- Removido o contorno escuro (casco invertido), que vazava em listras pretas entre peças sobrepostas.
+
 ## 0.2.0 — Corpos e animações
 
 ### Adicionado
