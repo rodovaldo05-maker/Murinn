@@ -446,11 +446,28 @@ export class Game {
     }, 6 * 220 + 200);
   }
 
+  /**
+   * Usa um consumível. Em pé e livre, o discípulo faz o gesto do item (o efeito acontece no
+   * instante certo do gesto); nadando, escalando ou no ar o efeito é imediato.
+   */
   useItem(id) {
     const item = ITEMS[id];
     if (!item || item.tipo !== 'consumivel') return false;
-    if ((this.player.itemCooldowns[id] ?? 0) > 0) return false;
-    if (!this.player.alive) return false;
+    const p = this.player;
+    if ((p.itemCooldowns[id] ?? 0) > 0) return false;
+    if (!p.alive) return false;
+    if (!countItem(this.state.inventario, id)) {
+      this.toast(`Sem ${item.nome}`);
+      return false;
+    }
+    p.itemCooldowns[id] = item.recarga ?? 1;
+    if (p.startUseItem(id)) return true;
+    return this.applyItem(id);
+  }
+
+  /** Consome o item e aplica o efeito (chamado no evento do gesto). */
+  applyItem(id) {
+    const item = ITEMS[id];
     if (!removeItem(this.state.inventario, id, 1)) {
       this.toast(`Sem ${item.nome}`);
       return false;
@@ -473,8 +490,7 @@ export class Game {
       const a = e.arremesso;
       this.combat.spawnProjectile(p, origem, dir, { dano: a.dano, velocidade: 15, alcance: 14, raio: a.raio * 0.4, estado: a.estado, perfura: false }, 0xff7a2a, 'lanca');
     }
-    p.itemCooldowns[id] = item.recarga ?? 1;
-    this.vfx.rise(p.pos, e.qi && !e.vida ? 0x4fb8ff : 0x9dff8a, 0.7, 6);
+    if (!e.arremesso) this.vfx.rise(p.pos, e.qi && !e.vida ? 0x4fb8ff : 0x9dff8a, 0.7, 6);
     this.audio.play('item');
     this.events.emit('ItemConsumed', p.id, { id });
     return true;

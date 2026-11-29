@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import './lab.css';
 import { NexusRig, OUTFITS, PROFILES, SKINS, preloadNexus } from '../render/NexusRig.js';
-import { fistPose, poseFlexao, poseAgachamento, attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
+import { poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseSismico, poseColherErvas, poseMartelar, poseMachadar, poseMexer, poseAceno, poseFalar, fistPose, poseFlexao, poseAgachamento, attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
 import { VoidStep } from '../game/VoidStep.js';
 import * as Save from '../persistence/SaveManager.js';
 import skillsData from '../data/skills.json';
@@ -52,6 +52,27 @@ const POSES = {
   defesa: { nome: 'Defesa', f: () => poseDefend() },
   palma: { nome: 'Palma', f: (t) => poseCast('palma', (t * 0.8) % 1) },
   meditar: { nome: 'Meditar', f: (t) => poseMeditate(t) },
+  sacar: { nome: 'Sacar espada', f: (t) => poseSacar(Math.min(1, (t % 1.4) / 0.45)) },
+  corteQi: { nome: 'Corte de Qi', f: (t) => { const c = t % 1.4; return poseCorteQi(Math.min(1, c / 0.35), Math.max(0, (c - 0.35) / 0.5)); } },
+  giroLamina: { nome: 'Giro da Lâmina', f: (t) => poseGiroLamina((t % 1.2) / 0.6) },
+  estocadaRel: { nome: 'Estocada Relâmpago', f: (t) => poseEstocadaRelampago((t % 1) / 0.5) },
+  aparo: { nome: 'Espelho (aparo)', f: (t) => poseAparo((t % 1.4) / 0.5) },
+  chuteTornado: { nome: 'Chute Tornado', f: (t) => poseChuteTornado((t % 1.3) / 0.6) },
+  peleBronze: { nome: 'Pele de Bronze', f: (t) => posePeleBronze((t % 1.5) / 0.6) },
+  pilula: { nome: 'Pílula', prop: { L: 'pilula' }, f: (t) => poseUsarItem('pilula', (t % 1.2) / 0.6, true) },
+  beber: { nome: 'Beber elixir', prop: { L: 'frasco' }, f: (t) => poseUsarItem('beber', (t % 1.4) / 0.85, true) },
+  comer: { nome: 'Comer', prop: { L: 'pao' }, f: (t) => poseUsarItem('comer', (t % 1.4) / 0.95, false) },
+  talisma: { nome: 'Erguer talismã', prop: { L: 'talisma_protecao' }, f: (t) => poseUsarItem('talisma', (t % 1.2) / 0.7, true) },
+  arremesso: { nome: 'Arremessar talismã', prop: { L: 'talisma_fogo' }, f: (t) => poseUsarItem('arremesso', (t % 1.2) / 0.65, true) },
+  colher: { nome: 'Colher ervas', f: (t) => poseColherErvas(t) },
+  minerar: { nome: 'Minerar', prop: { R: 'picareta' }, f: (t) => poseMartelar(t, 0.7, true) },
+  lenha: { nome: 'Cortar lenha', prop: { R: 'machado' }, f: (t) => poseMachadar(t) },
+  forjar: { nome: 'Forjar', prop: { R: 'martelo' }, f: (t) => poseMartelar(t, 0.6) },
+  alquimia: { nome: 'Mexer caldeirão', prop: { R: 'concha' }, f: (t) => poseMexer(t) },
+  levantar: { nome: 'Renascer', f: (t) => poseLevantar((t % 1.8) / 1.1) },
+  sismico: { nome: 'Golpe sísmico', f: (t) => { const c = t % 2; return c < 1 ? poseSismico('preparo', c) : poseSismico('impacto', (c - 1) / 0.3); } },
+  aceno: { nome: 'Acenar', f: (t) => poseAceno(t) },
+  falar: { nome: 'Conversar', f: (t) => poseFalar(t) },
   comboEspada: { nome: 'Combo de espada', f: (t) => comboPose(SWORD, t, true) },
   comboPunhos: { nome: 'Combo de punhos', f: (t) => comboPose(FISTS, t, false) },
   flexao: { nome: 'Flexão', f: (t) => poseFlexao((t % 1.3) / 1.3) },
@@ -253,7 +274,11 @@ function frame() {
   const ty = st.foco ?? (st.pose === 'meditar' ? 0.6 : 0.95);
   for (const b of bodies) {
     // Golpes do monge são desarmados: guarda a arma enquanto essas poses estão ativas.
-    const want = st.traje === 'base' || st.traje === 'monge' || ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio', 'comboPunhos', 'flexao', 'agachamento'].includes(st.pose) ? null : b.weaponKind;
+    const P = POSES[st.pose];
+    const desarmadas = ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio', 'comboPunhos', 'flexao', 'agachamento', 'chuteTornado', 'peleBronze', 'comer', 'colher', 'minerar', 'lenha', 'forjar', 'alquimia', 'levantar', 'aceno', 'falar'];
+    const want = st.traje === 'base' || st.traje === 'monge' || desarmadas.includes(st.pose) || P.prop?.R ? null : b.weaponKind;
+    b.setProp('R', P.prop?.R ?? null);
+    b.setProp('L', P.prop?.L ?? null);
     if (b.shownWeapon !== want) {
       b.setWeapon(want);
       b.shownWeapon = want;

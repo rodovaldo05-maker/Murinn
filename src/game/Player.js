@@ -9,7 +9,7 @@ import { CAPACITY, ITEMS, addItem } from '../inventory/Inventory.js';
 import { gainProgress } from '../cultivation/Cultivation.js';
 import { botoesDaPostura } from './Loadout.js';
 import { NexusRig, SKINS } from '../render/NexusRig.js';
-import { poseColherErvas, poseMartelar, poseMachadar, poseMexer, attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
+import { poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseColherErvas, poseMartelar, poseMachadar, poseMexer, attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
@@ -127,9 +127,20 @@ export class Player extends Actor {
   }
 
   /** Arma na mão só quando pode lutar com ela; no resto, vai para as costas. */
+  /** Objeto na mão conforme a ação (ferramenta de coleta/ofício, item em uso). */
+  syncProps() {
+    let r = null;
+    if (this.state === 'coletando') r = { minerio: 'picareta', madeira: 'machado' }[this.task?.node.coleta] ?? null;
+    else if (this.state === 'fabricando') r = this.task?.estacao === 'forja' ? 'martelo' : 'concha';
+    this.rig.setProp('R', r);
+    const l = this.state === 'usandoItem' && this.itemUse && !(this.itemUse.feito) ? this.itemUse.prop : null;
+    this.rig.setProp('L', l);
+  }
+
   syncWeaponHolster() {
-    const naMao = this.armed && !['nadando', 'escalada', 'manto', 'meditando'].includes(this.state)
-      && !(this.state === 'sacar' && this.stateT < 0.15);
+    // Na bainha durante as ações que ocupam as mãos; ao sacar, chega à mão na metade do gesto.
+    const naMao = this.armed && !['nadando', 'escalada', 'manto', 'meditando', 'coletando', 'fabricando', 'treinando'].includes(this.state)
+      && !(this.state === 'sacar' && this.stateT < 0.2);
     if (this.weaponInHand !== naMao) {
       this.weaponInHand = naMao;
       this.rig.holster?.(!naMao);
@@ -137,7 +148,7 @@ export class Player extends Actor {
   }
 
   get busy() {
-    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida', 'sacar', 'coletando', 'fabricando'].includes(this.state);
+    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida', 'sacar', 'coletando', 'fabricando', 'usandoItem', 'aparo', 'bronze', 'renascendo'].includes(this.state);
   }
 
   update(dt, input, cam) {
@@ -151,6 +162,7 @@ export class Player extends Actor {
       this.hp = Math.min(this.hpMax, this.hp + this.regen.rate * dt);
     }
     this.syncWeaponHolster();
+    this.syncProps();
     this.comboWindow = Math.max(0, this.comboWindow - dt);
     for (const k of Object.keys(this.cooldowns)) this.cooldowns[k] = Math.max(0, this.cooldowns[k] - dt);
     for (const k of Object.keys(this.itemCooldowns)) this.itemCooldowns[k] = Math.max(0, this.itemCooldowns[k] - dt);
@@ -278,7 +290,17 @@ export class Player extends Actor {
       case 'ataque': this.updateAttack(dt, wx, wz, mag); break;
       case 'tecnica': this.updateCast(dt); break;
       case 'sacar':
-        if (this.stateT >= 0.3) this.setState('livre');
+        if (this.stateT >= 0.45) this.setState('livre');
+        break;
+      case 'usandoItem': this.updateItemUse(); break;
+      case 'aparo':
+        if (this.stateT >= Math.max(0.35, (skills.tecnicas[this.parryTech]?.janela ?? 0.35) + 0.15)) this.setState('livre');
+        break;
+      case 'bronze':
+        if (this.stateT >= 0.55) this.setState('livre');
+        break;
+      case 'renascendo':
+        if (this.stateT >= 1.1) this.setState('livre');
         break;
       case 'investida': {
         const d = this.lunge;
@@ -501,6 +523,47 @@ export class Player extends Actor {
     }
   }
 
+  /** Gesto de cada item: tipo de animação, objeto na mão esquerda, instante do efeito e duração. */
+  static GESTOS = {
+    consumivel_pilula_cura: ['pilula', 'pilula', 0.4, 0.6],
+    consumivel_pilula_qi: ['pilula', 'pilula_qi', 0.4, 0.6],
+    consumivel_pilula_ruptura: ['pilula', 'pilula_ruptura', 0.4, 0.6],
+    consumivel_elixir: ['beber', 'frasco', 0.5, 0.85],
+    consumivel_antidoto: ['beber', 'frasco', 0.5, 0.85],
+    consumivel_alimento: ['comer', 'pao', 0.6, 0.95],
+    talisma_fogo: ['arremesso', 'talisma_fogo', 0.55, 0.65],
+    talisma_cura: ['talisma', 'talisma_cura', 0.45, 0.7],
+    talisma_protecao: ['talisma', 'talisma_protecao', 0.45, 0.7],
+  };
+
+  /** Começa o gesto de usar um item; devolve false se o efeito deve ser imediato. */
+  startUseItem(id) {
+    if (!['livre', 'defesa'].includes(this.state) || !this.ch.grounded) return false;
+    const g = Player.GESTOS[id] ?? ['pilula', 'pilula', 0.4, 0.6];
+    if (g[0] === 'arremesso') {
+      const alvo = this.game.cameraRig.lockTarget ?? this.game.autoTarget(14);
+      if (alvo) this.yaw = Math.atan2(alvo.x - this.pos.x, alvo.z - this.pos.z);
+    }
+    this.itemUse = { id, tipo: g[0], prop: g[1], evento: g[2], dur: g[3], feito: false };
+    this.setState('usandoItem');
+    return true;
+  }
+
+  updateItemUse() {
+    const u = this.itemUse;
+    const k = this.stateT / u.dur;
+    if (!u.feito && k >= u.evento) {
+      u.feito = true;
+      this.game.applyItem(u.id);
+      if (u.tipo !== 'arremesso') this.rig.setProp('L', null); // consumido
+    }
+    if (u.tipo === 'arremesso' && u.feito) this.rig.setProp('L', null);
+    if (k >= 1) {
+      this.itemUse = null;
+      this.setState('livre');
+    }
+  }
+
   /** Defesa substituída por técnica: aparo (janela de reflexo) ou escudo (pele de bronze). */
   tryDefenseTechnique(id) {
     const s = skills.tecnicas[id];
@@ -514,11 +577,13 @@ export class Player extends Actor {
     if (s.tipo === 'aparo') {
       this.parryT = s.janela;
       this.parryTech = id;
+      this.setState('aparo');
       this.game.vfx.burst(this.center, 0xbfe6ff, 10, 2, { size: 0.1, life: 0.3, grav: 0 });
       this.game.audio.play('bloqueio');
     } else if (s.tipo === 'escudo') {
       this.applyShield(s.duracao, s.reducao, 0xd8a24a);
       this.defenseUsedThisPress = true;
+      this.setState('bronze');
       this.game.toast(s.nome);
     }
   }
@@ -710,6 +775,10 @@ export class Player extends Actor {
 
   onHit(attacker, dano) {
     if (this.state === 'coletando' || this.state === 'fabricando') this.interruptTask();
+    if (this.state === 'usandoItem' && !this.itemUse?.feito) {
+      this.itemUse = null; // o item só é gasto no instante do gesto
+      this.rig.setProp('L', null);
+    }
     if (this.state === 'meditando') this.setState('livre');
     if (this.state === 'treinando') this.training.stop('Treino interrompido');
     if (!['defesa', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida'].includes(this.state) && !(this.shieldT > 0)) {
@@ -737,8 +806,9 @@ export class Player extends Actor {
     this.hp = this.hpMax;
     this.qi = this.stats.qiMax;
     this.folego = this.stats.folegoMax;
-    this.setState('livre');
+    this.setState('renascendo');
     this.respawnAtSafety();
+    for (let k = 0; k < 5; k++) this.game.vfx.rise(this.pos, 0xffe8a0, 0.8, 4);
   }
 
   animate(dt) {
@@ -785,18 +855,30 @@ export class Player extends Actor {
       case 'defesa': pose = this.armed ? poseDefend(this.animT) : poseMonkBlock(); speed = 22; break;
       case 'esquiva': pose = poseDash(this.stateT); speed = 24; break;
       case 'atingido': pose = poseHurt(this.stateT / 0.3, this.hurtSide ?? 0); speed = 28; break;
-      case 'sacar': {
-        // Mão vai ao cabo nas costas e volta (sacar) — ou leva a arma de volta (guardar).
-        const k = clamp(this.stateT / 0.3, 0, 1);
-        const reach = Math.sin(k * Math.PI);
-        pose = blendPose(this.armed ? poseIdle(this.animT, true) : poseIdle(this.animT, false),
-          { uaR: [-2.5, 0.4, -0.6], faR: [-1.5, 0, 0], chest: [0, 0.25, 0], head: [0, 0.3, 0], punhoR: 1 }, reach);
+      case 'sacar':
+        // Mão ao cabo nas costas e arco até a guarda (sacar) ou o caminho inverso (guardar).
+        pose = poseSacar(clamp(this.stateT / 0.45, 0, 1), !this.armed);
+        speed = 24;
+        break;
+      case 'investida':
+        pose = poseEstocadaRelampago(clamp(this.stateT / (this.lunge?.duracao || 0.24), 0, 1));
+        speed = 32;
+        break;
+      case 'usandoItem':
+        pose = poseUsarItem(this.itemUse?.tipo, clamp(this.stateT / (this.itemUse?.dur || 0.6), 0, 1), this.armed);
         speed = 22;
         break;
-      }
-      case 'investida':
-        pose = poseStrike('estocada', 'ativo', 1);
+      case 'aparo':
+        pose = poseAparo(clamp(this.stateT / 0.5, 0, 1));
         speed = 30;
+        break;
+      case 'bronze':
+        pose = posePeleBronze(clamp(this.stateT / 0.55, 0, 1));
+        speed = 24;
+        break;
+      case 'renascendo':
+        pose = poseLevantar(clamp(this.stateT / 1.1, 0, 1));
+        speed = 12;
         break;
       case 'tecnica': {
         const prep = this.cast?.data.preparo || 0.1;
@@ -811,9 +893,14 @@ export class Player extends Actor {
           break;
         }
         if (d?.giro) {
-          const e = Math.sin(clamp(this.stateT / (prep + 0.2), 0, 1) * Math.PI);
-          pose = d.chute ? poseKick(false, e, true) : poseStrike('horizontal', k < 1 ? 'preparo' : 'ativo', k < 1 ? k : clamp(r * 3, 0, 1));
+          const total = clamp(this.stateT / (prep + d.recuperacao), 0, 1);
+          pose = d.chute ? poseChuteTornado(total) : poseGiroLamina(total);
           speed = 30;
+          break;
+        }
+        if (d?.tipo === 'projetil') {
+          pose = poseCorteQi(k, r);
+          speed = 28;
           break;
         }
         // Palma Flamejante usa a palma dupla do Monge Dragão.

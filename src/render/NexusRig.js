@@ -4,7 +4,7 @@
 // sem roupa, faixa e painéis de tecido conforme o traje, cores por região do corpo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Shape, bodyMaterial, buildWeapon, shade } from './Shape.js';
+import { Shape, bodyMaterial, buildProp, buildWeapon, shade } from './Shape.js';
 import { OUTFITS, PROFILES, SKINS } from './Outfits.js';
 
 export { OUTFITS, PROFILES, SKINS };
@@ -294,6 +294,36 @@ export class NexusRig {
       this.addShape(g, s);
       this.panels.push({ g, z });
     }
+  }
+
+  /**
+   * Objeto na mão durante uma ação (ferramenta na direita, item na esquerda). null remove.
+   * Ferramentas usam a mesma pegada da arma; itens ficam na palma esquerda.
+   */
+  setProp(side, kind) {
+    const key = side === 'R' ? 'propR' : 'propL';
+    if (this[`${key}Kind`] === kind) return;
+    this[`${key}Kind`] = kind;
+    if (this[key]) {
+      this[key].parent?.remove(this[key]);
+      this[key].geometry.dispose();
+      this[key] = null;
+    }
+    if (!kind) return;
+    const mesh = buildProp(kind);
+    if (side === 'R') {
+      const dir = new THREE.Vector3(0.5, -0.72, 0.35).normalize();
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      mesh.position.copy(dir).multiplyScalar(-0.05);
+      this.handR.add(mesh);
+    } else {
+      if (!this.handL) {
+        this.handL = this.metricGroup(this.bones.lHand);
+        this.handL.position.set(0, -0.09 * this.A.hand * 0.74 / this.unitToWorld, 0.045 / this.unitToWorld);
+      }
+      this.handL.add(mesh);
+    }
+    this[key] = mesh;
   }
 
   /**

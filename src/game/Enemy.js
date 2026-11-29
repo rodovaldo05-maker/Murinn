@@ -1,6 +1,6 @@
 // Inimigos com IA de estados: patrulha, perseguição, preparo telegrafado, golpe, recuperação.
 import { Actor } from './Actor.js';
-import { poseDead, poseHurt, poseIdle, poseRun, poseStrike } from '../animation/Poses.js';
+import { poseDead, poseHurt, poseIdle, poseRun, poseSismico, poseStrike } from '../animation/Poses.js';
 import { SKINS } from '../render/NexusRig.js';
 import { clamp } from '../core/Rng.js';
 
@@ -198,10 +198,19 @@ export class Enemy extends Actor {
       case 'morto': pose = poseDead(this.respawnT); break;
       case 'atingido': pose = poseHurt(this.stateT / 0.35, this.hurtSide ?? 0); break;
       case 'preparar':
-        pose = poseStrike(this.golpe ?? 'horizontal', 'preparo', clamp(this.stateT / this.windup, 0, 1));
+        pose = this.pattern === 'sismico' ? poseSismico('preparo', clamp(this.stateT / this.windup, 0, 1))
+          : poseStrike(this.golpe ?? 'horizontal', 'preparo', clamp(this.stateT / this.windup, 0, 1));
         break;
-      case 'golpe': pose = poseStrike(this.golpe ?? 'horizontal', 'ativo', clamp(this.stateT / 0.15, 0, 1)); break;
-      case 'recuperar': pose = poseStrike(this.golpe ?? 'horizontal', 'recuperacao', clamp(this.stateT / this.def.recuperacao, 0, 1)); break;
+      case 'golpe':
+        pose = this.pattern === 'sismico' ? poseSismico('impacto', clamp(this.stateT / 0.15, 0, 1))
+          : poseStrike(this.golpe ?? 'horizontal', 'ativo', clamp(this.stateT / 0.15, 0, 1));
+        break;
+      case 'recuperar':
+        if (this.pattern === 'sismico') {
+          pose = poseSismico('impacto', 1 - clamp(this.stateT / this.def.recuperacao, 0, 1) * 0.6);
+          break;
+        }
+        pose = poseStrike(this.golpe ?? 'horizontal', 'recuperacao', clamp(this.stateT / this.def.recuperacao, 0, 1)); break;
       default:
         pose = (this.speedNow ?? 0) > 0.4 ? poseRun(this.runPhase, clamp((this.speedNow - 1) / 4, 0, 1), true) : poseIdle(this.animT, true);
     }

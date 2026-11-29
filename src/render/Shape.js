@@ -158,3 +158,56 @@ export function buildWeapon(kind) {
   g.rotation.x = Math.PI - 0.6;
   return g;
 }
+
+/**
+ * Objetos de mão para ações: ferramentas (cabo ao longo de +y, como as armas) e itens pequenos
+ * (centrados na palma). Medidas em metros.
+ */
+export function buildProp(kind) {
+  const s = new Shape();
+  const madeira = 0x6b4428;
+  const ferro = 0x8a8e96;
+  switch (kind) {
+    case 'picareta':
+      s.box(0, 0.3, 0, 0.04, 0.75, 0.04, madeira, { bevel: 0.3 });
+      s.box(0, 0.66, 0, 0.06, 0.07, 0.07, ferro);
+      s.box(0, 0.66, 0.15, 0.04, 0.05, 0.28, ferro, { taper: [0.4, 1], rot: [0.25, 0, 0] });
+      s.box(0, 0.66, -0.15, 0.04, 0.05, 0.28, ferro, { taper: [0.4, 1], rot: [-0.25, 0, 0] });
+      break;
+    case 'machado':
+      s.box(0, 0.3, 0, 0.04, 0.72, 0.04, madeira, { bevel: 0.3 });
+      s.box(0, 0.6, 0.08, 0.025, 0.18, 0.16, ferro, { taper: [1, 0.6] });
+      s.box(0, 0.6, 0.165, 0.03, 0.22, 0.02, 0xd0d4dc);
+      break;
+    case 'martelo':
+      s.box(0, 0.2, 0, 0.035, 0.48, 0.035, madeira, { bevel: 0.3 });
+      s.box(0, 0.45, 0, 0.09, 0.09, 0.2, 0x3a3a40, { bevel: 0.15 });
+      break;
+    case 'concha':
+      s.box(0, 0.3, 0, 0.025, 0.7, 0.025, madeira, { bevel: 0.3 });
+      s.box(0, 0.66, 0.05, 0.1, 0.05, 0.12, 0x8a5a2a, { bevel: 0.35 });
+      break;
+    case 'frasco':
+      s.box(0, 0, 0, 0.06, 0.09, 0.06, 0x9fe8c8, { bevel: 0.3, ao: 0 });
+      s.box(0, 0.06, 0, 0.025, 0.04, 0.025, 0x6b4428);
+      break;
+    case 'pao':
+      s.box(0, 0, 0, 0.08, 0.06, 0.08, 0xf0e2c0, { bevel: 0.45 });
+      break;
+    case 'talisma_fogo':
+    case 'talisma_cura':
+    case 'talisma_protecao': {
+      const cor = { talisma_fogo: 0xd0302a, talisma_cura: 0x3a9a4a, talisma_protecao: 0xd4a23a }[kind];
+      s.box(0, -0.06, 0, 0.07, 0.16, 0.008, 0xf0d9a0, { bevel: 0.1, ao: 0 });
+      s.box(0, -0.05, 0.006, 0.03, 0.1, 0.004, cor, { bevel: 0.1, ao: 0 });
+      break;
+    }
+    default: { // pílula
+      const cor = { pilula_qi: 0x3a9ae0, pilula_ruptura: 0xffd24a }[kind] ?? 0xd0302a;
+      s.box(0, 0, 0, 0.035, 0.035, 0.035, cor, { bevel: 0.45, ao: 0 });
+    }
+  }
+  const mesh = new THREE.Mesh(s.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  mesh.castShadow = true;
+  return mesh;
+}

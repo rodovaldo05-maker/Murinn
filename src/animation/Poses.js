@@ -614,3 +614,169 @@ export function poseMexer(t) {
     thL: [-0.15, 0, 0.08], thR: [0.1, 0, -0.08], drop: -0.03, punhoR: 1, punhoL: 0.3,
   };
 }
+
+// ------------------------------------------------------------------------------------------------
+// Animações próprias por ação. k = progresso 0..1 da ação.
+
+const seg = (k, a, b) => clamp01((k - a) / (b - a));
+
+/** Sacar a espada das costas (guardar = caminho inverso). */
+export function poseSacar(k, guardando = false) {
+  const t = guardando ? 1 - k : k;
+  // 0–0.45: mão sobe ao cabo atrás do ombro · 0.45–1: puxa em arco até a guarda.
+  const alcance = ease.inOut(seg(t, 0, 0.45));
+  const puxa = ease.out(seg(t, 0.45, 1));
+  const atras = { ...poseIdle(0, false), uaR: [-2.7, 0.5, -0.5], faR: [-1.7, 0, 0], chest: [0, 0.3, 0], head: [0, 0.35, 0], punhoR: 1 };
+  return blendPose(blendPose(poseIdle(0, false), atras, alcance), poseIdle(0, true), puxa);
+}
+
+/** Corte de Qi: ergue a lâmina em diagonal, carrega o Qi e corta liberando a meia-lua. */
+export function poseCorteQi(p, r) {
+  const carga = ease.inOut(p);
+  const corte = ease.back(clamp01(r * 3));
+  const ergue = {
+    pelvis: [0, 0.3, 0], spine: [-0.1, 0.3, 0], chest: [-0.15, 0.45, 0], head: [-0.1, -0.35, 0],
+    uaR: [-2.8, 0.6, -0.5], faR: [-0.9, 0, 0], uaL: [-1.2, -0.3, 0.6], faL: [-0.6, 0, 0], punhoL: 0.1,
+    thL: [-0.35, 0, 0.1], shL: [0.4, 0, 0], thR: [0.35, 0, -0.1], shR: [0.3, 0, 0], drop: -0.08,
+  };
+  const corta = {
+    pelvis: [0, -0.35, 0], spine: [0.25, -0.35, 0], chest: [0.3, -0.5, 0], head: [-0.15, 0.4, 0],
+    uaR: [-0.5, -0.9, 0.2], faR: [-0.1, 0, 0], uaL: [0.3, 0, 0.7], faL: [-0.5, 0, 0], punhoL: 0.1,
+    thL: [-1.0, 0, 0.1], shL: [0.95, 0, 0], thR: [0.65, 0, -0.1], shR: [0.25, 0, 0], drop: -0.26,
+  };
+  return blendPose(blendPose(GUARD, ergue, carga), corta, corte);
+}
+
+/** Giro da Lâmina: braço armado estendido para fora, corpo baixo e inclinado durante a volta. */
+export function poseGiroLamina(k) {
+  const abre = ease.out(seg(k, 0, 0.3));
+  const fecha = ease.inOut(seg(k, 0.75, 1));
+  const giro = {
+    pelvis: [0, 0, 0], spine: [0.2, 0, 0.15], chest: [0.15, 0, 0.2], head: [-0.2, 0, -0.15],
+    uaR: [-1.5, 0, -1.45], faR: [-0.05, 0, 0], uaL: [-0.4, 0, 1.0], faL: [-0.5, 0, 0], punhoL: 0.3,
+    thL: [-0.7, 0, 0.25], shL: [0.9, 0, 0], thR: [-0.2, 0, -0.35], shR: [0.7, 0, 0], drop: -0.3,
+  };
+  return blendPose(blendPose(GUARD, giro, abre), GUARD, fecha);
+}
+
+/** Chute Tornado: impulso, salto girando com a perna estendida e aterrissagem. */
+export function poseChuteTornado(k) {
+  const agacha = ease.inOut(seg(k, 0, 0.2)) * (1 - ease.out(seg(k, 0.2, 0.32)));
+  const voo = Math.sin(seg(k, 0.2, 0.85) * Math.PI);
+  const pousa = ease.inOut(seg(k, 0.8, 1));
+  const prep = { spine: [0.3, 0, 0], thL: [-0.9, 0, 0.1], shL: [1.4, 0, 0], thR: [-0.7, 0, -0.1], shR: [1.2, 0, 0], uaL: [0.5, 0, 0.4], uaR: [0.5, 0, -0.4], drop: -0.35 };
+  const aereo = {
+    pelvis: [0, 0, 0.25], spine: [-0.1, 0, 0.2], chest: [-0.15, 0, 0.3], head: [0, 0, -0.3],
+    thL: [-0.4, 0, 1.45], shL: [0.05, 0, 0], ftL: [-0.3, 0, 0], thR: [-1.4, 0, -0.1], shR: [2.1, 0, 0],
+    uaL: [-0.3, 0, 1.3], faL: [-0.4, 0, 0], uaR: [-1.2, 0, -0.6], faR: [-1.4, 0, 0], drop: 0.55, punhoL: 1, punhoR: 1,
+  };
+  return blendPose(blendPose(blendPose(poseMonkGuard(), prep, agacha), aereo, voo), poseMonkGuard(), pousa * (1 - voo));
+}
+
+/** Estocada Relâmpago: corpo quase horizontal, lâmina à frente, perna de trás estendida. */
+export function poseEstocadaRelampago(k) {
+  const e = ease.out(seg(k, 0, 0.25)) * (1 - ease.inOut(seg(k, 0.8, 1)));
+  const lunge = {
+    pelvis: [0.15, -0.15, 0], spine: [0.35, -0.1, 0], chest: [0.3, -0.15, 0], head: [-0.55, 0.15, 0],
+    uaR: [-1.75, 0, -0.05], faR: [0, 0, 0], uaL: [0.9, 0, 0.4], faL: [-0.2, 0, 0], punhoL: 0.1,
+    thL: [-1.25, 0, 0.08], shL: [1.3, 0, 0], thR: [0.95, 0, -0.08], shR: [0.15, 0, 0], ftR: [-0.4, 0, 0], drop: -0.38,
+  };
+  return blendPose(GUARD, lunge, e);
+}
+
+/** Espelho da Lâmina: lâmina na vertical diante do corpo, pronta para desviar. */
+export function poseAparo(k) {
+  const e = ease.out(seg(k, 0, 0.3));
+  const aparo = {
+    pelvis: [0, 0.35, 0], spine: [0.05, 0.25, 0], chest: [0.05, 0.3, 0], head: [-0.05, -0.4, 0],
+    uaR: [-1.25, 0.95, -0.15], faR: [-1.1, 0, 0], haR: [0, 0, 0.5], uaL: [-1.2, -0.4, 0.3], faL: [-1.6, 0, 0], punhoL: 0.2,
+    thL: [-0.5, 0, 0.12], shL: [0.65, 0, 0], thR: [0.35, 0, -0.12], shR: [0.5, 0, 0], drop: -0.15,
+  };
+  return blendPose(GUARD, aparo, e);
+}
+
+/** Pele de Bronze: firma as pernas, punhos à cintura e tensiona o corpo. */
+export function posePeleBronze(k) {
+  const e = ease.out(seg(k, 0, 0.35));
+  const tremor = Math.sin(k * 60) * 0.02 * (1 - seg(k, 0.6, 1));
+  const firme = {
+    spine: [-0.05 + tremor, 0, 0], chest: [-0.15, 0, 0], head: [0.1, 0, 0],
+    uaL: [0.2, 0, 0.55], faL: [-2.0, 0, 0], uaR: [0.2, 0, -0.55], faR: [-2.0, 0, 0],
+    thL: [-0.4, 0, 0.35], shL: [0.65, 0, 0], thR: [-0.4, 0, -0.35], shR: [0.65, 0, 0], drop: -0.22, punhoL: 1, punhoR: 1,
+  };
+  return blendPose(poseMonkGuard(), firme, e);
+}
+
+/**
+ * Usar item (mão esquerda): pílula, beber, comer, erguer talismã ou arremessar.
+ * k = progresso 0..1; a pose segue a base (com ou sem espada).
+ */
+export function poseUsarItem(tipo, k, armado) {
+  const base = armado ? GUARD : poseIdle(0, false);
+  let alvo;
+  let e;
+  switch (tipo) {
+    case 'beber':
+      e = Math.sin(Math.min(1, k / 0.85) * Math.PI);
+      alvo = { uaL: [-1.9, 0.5, 0.25], faL: [-2.0, 0, 0], haL: [0.4, 0, 0], neck: [-0.3, 0, 0], head: [-0.45, 0, 0], chest: [-0.1, 0, 0], punhoL: 0.9 };
+      break;
+    case 'comer': {
+      e = Math.sin(Math.min(1, k / 0.9) * Math.PI);
+      const mordida = Math.abs(Math.sin(k * Math.PI * 4)) * 0.15;
+      alvo = { uaL: [-1.6, 0.5, 0.2], faL: [-2.1 + mordida, 0, 0], head: [0.15 - mordida, 0, 0], chest: [0.1, 0, 0], punhoL: 0.8 };
+      break;
+    }
+    case 'talisma':
+      e = Math.sin(Math.min(1, k / 0.9) * Math.PI);
+      alvo = { uaL: [-1.9, -0.3, 0.1], faL: [-0.5, 0, 0], haL: [-0.4, 0, 0], chest: [-0.12, -0.2, 0], head: [-0.2, 0.2, 0], punhoL: 0.5 };
+      break;
+    case 'arremesso': {
+      const atras = ease.inOut(seg(k, 0, 0.45));
+      const lanca = ease.back(seg(k, 0.45, 0.65));
+      const volta = ease.inOut(seg(k, 0.7, 1));
+      const recua = { pelvis: [0, -0.4, 0], chest: [-0.1, -0.5, 0], uaL: [-2.6, -0.3, 0.6], faL: [-1.4, 0, 0], thR: [-0.35, 0, -0.1], shR: [0.4, 0, 0], thL: [0.3, 0, 0.1], punhoL: 0.7 };
+      const solta = { pelvis: [0, 0.45, 0], chest: [0.25, 0.55, 0], uaL: [-1.4, 0.4, 0.15], faL: [-0.1, 0, 0], haL: [0.6, 0, 0], thR: [0.35, 0, -0.1], thL: [-0.6, 0, 0.1], shL: [0.6, 0, 0], drop: -0.12, punhoL: 0 };
+      return blendPose(blendPose(blendPose(base, recua, atras), solta, lanca), base, volta);
+    }
+    default: // pílula: leva à boca, inclina a cabeça e engole
+      e = Math.sin(Math.min(1, k / 0.8) * Math.PI);
+      alvo = { uaL: [-1.75, 0.55, 0.2], faL: [-2.15, 0, 0], neck: [-0.15, 0, 0], head: [-0.35 * seg(k, 0.4, 0.7), 0, 0], punhoL: 0.85 };
+  }
+  return blendPose(base, { ...base, ...alvo }, e);
+}
+
+/** Levantar-se ao renascer: de joelhos com a palma no chão até ficar em pé. */
+export function poseLevantar(k) {
+  const ajoelhado = {
+    spine: [0.5, 0, 0], chest: [0.3, 0, 0], head: [0.3, 0, 0], uaL: [-0.7, 0, 0.2], faL: [-0.1, 0, 0], punhoL: 0,
+    uaR: [0.2, 0, -0.2], thL: [-1.5, 0, 0.1], shL: [1.6, 0, 0], thR: [-0.2, 0, -0.1], shR: [2.2, 0, 0], ftR: [-0.6, 0, 0], drop: -0.55,
+  };
+  return blendPose(ajoelhado, poseIdle(0, false), ease.inOut(seg(k, 0.25, 1)));
+}
+
+/** Golpe sísmico do chefe: agacha, salta com a lança erguida (subida) e crava no chão. */
+export function poseSismico(fase, k) {
+  if (fase === 'preparo') {
+    const agacha = ease.inOut(seg(k, 0, 0.45));
+    const salta = ease.out(seg(k, 0.55, 1));
+    const baixo = { spine: [0.35, 0, 0], thL: [-1.0, 0, 0.12], shL: [1.5, 0, 0], thR: [-0.9, 0, -0.12], shR: [1.4, 0, 0], uaR: [0.4, 0, -0.3], uaL: [0.4, 0, 0.3], drop: -0.4 };
+    const alto = { spine: [-0.25, 0, 0], chest: [-0.2, 0, 0], head: [-0.2, 0, 0], uaR: [-2.9, 0.2, -0.2], faR: [-1.2, 0, 0], uaL: [-2.7, -0.2, 0.25], faL: [-1.2, 0, 0], thL: [-0.8, 0, 0.1], shL: [1.4, 0, 0], thR: [-0.2, 0, -0.1], shR: [0.9, 0, 0], drop: 0.45 };
+    return blendPose(blendPose(GUARD, baixo, agacha), alto, salta);
+  }
+  // Impacto: ajoelhado, lança cravada à frente.
+  const e = ease.back(clamp01(k * 2.5));
+  const crava = { spine: [0.55, 0, 0], chest: [0.4, 0, 0], head: [0.1, 0, 0], uaR: [-1.1, 0, -0.1], faR: [-0.1, 0, 0], uaL: [-1.0, -0.3, 0.15], faL: [-0.3, 0, 0], thL: [-1.4, 0, 0.12], shL: [1.6, 0, 0], thR: [0.1, 0, -0.1], shR: [1.9, 0, 0], drop: -0.6 };
+  return blendPose(GUARD, crava, e);
+}
+
+/** Conversa: gesticula com a mão aberta e balança a cabeça (NPCs). */
+export function poseFalar(t) {
+  const g = Math.sin(t * 3);
+  return { ...poseIdle(t, false), uaR: [-0.9 - 0.25 * g, 0.4, -0.3], faR: [-1.1 + 0.3 * g, 0, 0], head: [0.05 * g, 0.1 * g, 0], punhoR: 0.1 };
+}
+
+/** Aceno de cumprimento (NPCs ao ver o discípulo chegar). */
+export function poseAceno(t) {
+  const g = Math.sin(t * 9);
+  return { ...poseIdle(t, false), uaR: [-2.6, 0, -0.5 - 0.25 * g], faR: [-0.4, 0, 0], head: [-0.1, 0, 0.1], punhoR: 0 };
+}

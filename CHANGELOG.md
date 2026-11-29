@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — Animação própria para cada ação
+
+### Adicionado
+- **Itens com gesto:** pílula levada à boca, elixir e antídoto bebidos com a cabeça para trás, pãezinhos comidos em mordidas, talismãs de cura e proteção erguidos à frente, talismã de fogo arremessado (recua e lança). O objeto aparece na mão esquerda e o efeito acontece no instante do gesto; ser atingido antes não gasta o item. Nadando, escalando ou no ar o efeito continua imediato.
+- **Técnicas com pose própria:** Corte de Qi (ergue e corta em diagonal), Giro da Lâmina (braço estendido, corpo baixo), Chute Tornado (impulso, salto girando, aterrissagem), Estocada Relâmpago (investida quase horizontal), Espelho da Lâmina (lâmina vertical de aparo), Pele de Bronze (base firme, punhos na cintura, tremor de tensão).
+- **Sacar e guardar:** mão ao cabo atrás do ombro e arco até a guarda (ou o inverso); a espada troca de lugar na metade do gesto.
+- **Ferramentas na mão:** picareta ao minerar, machado ao cortar lenha, martelo na forja, concha no caldeirão. A espada vai para as costas durante coleta, ofício e treino.
+- **Renascer:** o discípulo se levanta de joelhos, com o brilho do Qi.
+- **Chefe:** golpe sísmico com agachamento, salto com a lança erguida e lança cravada no chão.
+- **Aldeões:** acenam quando o discípulo chega e gesticulam conversando; a ferreira martela.
+- Laboratório: todas as animações novas com os objetos nas mãos.
+
 ## 0.7.0 — Vila viva, profissões e comércio
 
 ### Adicionado

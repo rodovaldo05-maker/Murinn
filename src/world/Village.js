@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import recipes from '../data/recipes.json';
 import { Actor } from '../game/Actor.js';
 import { SKINS } from '../render/Outfits.js';
-import { poseIdle, poseMartelar, poseRun } from '../animation/Poses.js';
+import { poseAceno, poseFalar, poseIdle, poseMartelar, poseRun } from '../animation/Poses.js';
 import { createRng } from '../core/Rng.js';
 
 const lambert = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
@@ -62,7 +62,16 @@ class Villager extends Actor {
 
   animate(dt) {
     let pose;
+    const g = this.game;
+    const perto = g.distanceTo(this) < 4.5;
+    // Acena quando o discípulo chega perto e gesticula enquanto ele fica por ali (o mercador
+    // fala com quem está na banca; a loja aberta mantém a conversa).
+    if (perto && !this.vendoJogador) this.acenoT = 1.4;
+    this.vendoJogador = perto;
+    this.acenoT = Math.max(0, (this.acenoT ?? 0) - dt);
     if ((this.speedNow ?? 0) > 0.3) pose = poseRun(this.runPhase, 0.1);
+    else if (this.acenoT > 0) pose = poseAceno(this.animT);
+    else if (perto && (this.oficio !== 'forja' || g.menuOpen)) pose = poseFalar(this.animT);
     else if (this.oficio === 'forja' && this.game.dayTime > 0.25 && this.game.dayTime < 0.75) pose = poseMartelar(this.animT, 0.9);
     else pose = poseIdle(this.animT, false);
     this.rig.apply(pose, dt, 10);
