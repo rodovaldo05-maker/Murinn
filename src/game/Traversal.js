@@ -149,7 +149,7 @@ export class Traversal {
       c.phase += d * 5.5;
       c.moved += d;
       c.side += (clamp(mv.x, -1, 1) - c.side) * Math.min(1, dt * 8);
-      if (d > 0) gainProgress(this.game.state.cultivo, 'treino_escalada', d * 0.6 * this.game.trainBoost, { desafio: 1.1 }, this.game.time);
+      if (d > 0) gainProgress(this.game.state.cultivo, 'treino_escalada', d * 0.6 * this.game.trainBoost, { desafio: 1.1, peso: d / 2 }, this.game.time);
       this.game.questEvent('escalada_m', d);
     }
     // Chegou ao chão descendo: solta.
@@ -245,7 +245,7 @@ export class Traversal {
     pl.speedNow = moved / dt;
     s.dist += moved;
     if (moved > 0) {
-      gainProgress(this.game.state.cultivo, 'treino_natacao', moved * 0.4 * this.game.trainBoost, { desafio: 1 }, this.game.time);
+      gainProgress(this.game.state.cultivo, 'treino_natacao', moved * 0.4 * this.game.trainBoost, { desafio: 1, peso: moved / 3 }, this.game.time);
       this.game.questEvent('nadar', moved);
     }
 

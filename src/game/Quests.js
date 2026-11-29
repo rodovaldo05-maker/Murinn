@@ -18,6 +18,8 @@ export const QUESTS = [
   { id: 'alquimia', nome: 'Aprendiz de Alquimista', desc: 'Fabrique 3 vezes no Caldeirão de Alquimia (ao lado do pagoda).', evento: 'alquimia', meta: 3, recompensa: [['recurso_cristais', 3]] },
   { id: 'forja', nome: 'O Primeiro Martelo', desc: 'Forje uma peça na Forja da vila.', evento: 'forja', meta: 1, recompensa: [['recurso_minerio', 4], ['item_pedras_espirituais', 30]] },
   { id: 'comercio', nome: 'Pechincha', desc: 'Compre algo com o Mercador Wen na vila.', evento: 'compra', meta: 1, recompensa: [['consumivel_alimento', 2]] },
+  { id: 'contrato', nome: 'Laço Espiritual', desc: 'Conquiste um Corcel de Chifre: aproxime-se andando (sem correr) e ofereça Pãezinhos no Vapor até a confiança chegar a 100%.', evento: 'besta', meta: 1, recompensa: [['consumivel_alimento', 3], ['recurso_cristais', 2]] },
+  { id: 'cavalgada', nome: 'Vento no Galope', desc: 'Cavalgue 200 metros no seu corcel.', evento: 'montaria', meta: 200, recompensa: [['consumivel_pilula_qi', 2]] },
   { id: 'ruptura', nome: 'Primeira Ruptura', desc: 'Alcance o reino Despertar do Qi.', evento: 'reino', meta: 1, recompensa: [['artefato_anel', 1]] },
 ];
 

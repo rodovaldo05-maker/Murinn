@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — Cultivo mais rápido e bestas espirituais
+
+### Alterado
+- **Cultivo muito mais rápido.** Meditar, nadar e escalar contavam uma "repetição" a cada quadro (60 por segundo) e o rendimento caía a 20% em meio segundo; agora contam por segundo de atividade. Penalidade por repetição mais branda (mínimo de 40%) e que se recupera rápido, ganho ×2,5, estágios mais baratos e limite de 3 estágios por minuto. Primeiro reino: ~2,5 min lutando e variando, ~5 min só meditando (antes, dezenas de minutos). Tudo ajustável em `src/data/realms.json → ritmo`.
+- "+N Qi" dourado sobe sobre o discípulo quando ele ganha cultivo.
+
+### Adicionado
+- **Corcel de Chifre Espiritual:** dois selvagens (nordeste e noroeste). Pastam, vagueiam e fogem de quem chega correndo ou lutando. Aproxime-se andando e ofereça Pãezinhos no Vapor: cada oferta dá confiança; em 100% o contrato é selado com 30 de Qi.
+- **Montaria:** a besta contratada segue o discípulo (galopa se ficar para trás) e pode ser montada: Correr galopa, Pular salta, Interagir desmonta; câmera mais aberta; não entra em água funda. Trote e galope procedurais, pastar, cauda e crina. O contrato fica salvo.
+- Missões: Laço Espiritual e Vento no Galope. Bestas no minimapa.
+
 ## 0.8.2 — Combo do ataque básico
 
 ### Corrigido

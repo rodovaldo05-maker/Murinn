@@ -15,6 +15,7 @@ import { Enemy } from './Enemy.js';
 import { Dummy, ReflexDummy } from './Actor.js';
 import { Combat } from './Combat.js';
 import { Village } from '../world/Village.js';
+import { Beast } from './Beast.js';
 import recipes from '../data/recipes.json';
 import { comprar, vender } from '../inventory/Crafting.js';
 import { QUESTS, advance, claim, createQuestState } from './Quests.js';
@@ -62,6 +63,12 @@ export class Game {
     ];
     this.boss = this.enemies[this.enemies.length - 1];
     this.village = new Village(this);
+    // Corcéis espirituais: um no campo a nordeste, outro no prado a noroeste da vila.
+    // Uma besta contratada (save) aparece ao lado do discípulo.
+    this.beasts = [];
+    const contrato = this.state.besta?.contratada;
+    this.beasts.push(new Beast(this, contrato ? [sx + 2, sz + 2] : [34, 32], { contratada: !!contrato }));
+    this.beasts.push(new Beast(this, [-38, 38]));
 
     this.time = 0;
     this.dayTime = this.state.horaDoDia ?? 0.32; // começa de manhã
@@ -177,15 +184,30 @@ export class Game {
     for (const e of this.enemies) e.update(dt);
     for (const d of this.dummies) d.update(dt);
     this.village.update(dt, this.time);
-    // Interação ao alcance (coleta, oficinas, mercador).
+    for (const b of this.beasts) b.update(dt);
+    // Interação ao alcance (coleta, oficinas, mercador, bestas).
     const livre = ['livre', 'defesa'].includes(this.player.state) && this.player.ch.grounded;
-    this.interactTarget = livre ? this.village.nearest(this.player.pos) : null;
+    this.interactTarget = this.player.state === 'montado'
+      ? { rotulo: 'Desmontar', icone: 'besta_montaria', tipo: 'desmontar', pos: this.player.pos }
+      : livre ? this.beastInteraction() ?? this.village.nearest(this.player.pos) : null;
     if (this.input.consume('interagir') && this.interactTarget) this.interact(this.interactTarget);
     this.tickShop(dt);
     this.combat.update(dt);
     this.physics.step();
     this.input.endTick(dt);
-    decayRepetitions(this.state.cultivo, dt * 0.2);
+    decayRepetitions(this.state.cultivo, dt);
+    // Mostra o cultivo ganho no último instante como "+N Qi" dourado sobre o discípulo.
+    this.gainShowT = (this.gainShowT ?? 0) - dt;
+    if (this.gainShowT <= 0) {
+      this.gainShowT = 0.9;
+      const total = this.state.cultivo.totalGanho ?? 0;
+      const delta = total - (this.lastShownGain ?? total);
+      this.lastShownGain = total;
+      if (delta >= 0.5) {
+        const p = this.player.pos;
+        this.vfx.damageNumber({ x: p.x, y: p.y + 2.3, z: p.z }, `+${Math.round(delta)} Qi`, 'cultivo');
+      }
+    }
 
     if (!this.player.alive && this.player.state === 'morto' && !this.ui.deathShown) this.ui.showDeath();
 
@@ -201,12 +223,13 @@ export class Game {
     this.player.animate(dt);
     this.player.renderSync(alpha, dt);
     this.village.render(alpha, dt);
+    for (const b of this.beasts) b.animate(dt, alpha);
     for (const e of this.enemies) {
       e.animate(dt);
       e.renderSync(alpha, dt);
     }
     // Câmera mais aberta durante o Passo do Vazio (como no Vorathys).
-    const wantDist = this.player.state === 'vazio' ? 9 : 6;
+    const wantDist = this.player.state === 'vazio' ? 9 : this.player.state === 'montado' ? 8 : 6;
     this.cameraRig.distance += (wantDist - this.cameraRig.distance) * (1 - Math.exp(-4 * dt));
     this.cameraRig.update(dt, this.player.rig.root.position, look, this.player.ch.collider);
     // Dia de 8 minutos.
@@ -294,8 +317,36 @@ export class Game {
     this.checkStageChange();
   }
 
+  /** Besta perto: montar (contratada) ou oferecer alimento (selvagem e calma). */
+  beastInteraction() {
+    const p = this.player;
+    for (const b of this.beasts) {
+      const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
+      if (d > 2.8 || b.estado === 'fugindo') continue;
+      if (b.contratada) return { rotulo: `Montar no ${b.nome}`, icone: 'besta_montaria', tipo: 'montar', besta: b, pos: b.pos };
+      return { rotulo: `Oferecer alimento (confiança ${Math.round(b.confianca)}%)`, icone: 'besta_alimentacao', tipo: 'oferecer', besta: b, pos: b.pos };
+    }
+    return null;
+  }
+
+  onBeastContract(b) {
+    this.state.besta = { contratada: true, nome: b.nome };
+    this.toast(`Contrato selado com o ${b.nome}! Interaja com ele para montar`);
+    this.questEvent('besta');
+    gainProgress(this.state.cultivo, 'besta_contrato', 25, { desafio: 1.3 }, this.time);
+    this.checkStageChange();
+    this.persist();
+  }
+
+  removeItemCount(id, qtd) {
+    return removeItem(this.state.inventario, id, qtd);
+  }
+
   interact(it) {
     const p = this.player;
+    if (it.tipo === 'desmontar') return p.dismount();
+    if (it.tipo === 'montar') return p.mount(it.besta);
+    if (it.tipo === 'oferecer') return it.besta.oferecer();
     p.faceTowards(it.pos.x, it.pos.z, 1, 100);
     if (it.tipo === 'coleta') p.startGather(it);
     else if (it.tipo === 'estacao') this.ui.menu.open('oficina', { estacao: it.estacao });
@@ -345,7 +396,7 @@ export class Game {
 
   onMeditate(dt) {
     const nearPagoda = Math.hypot(this.player.pos.x - 0, this.player.pos.z - 30) < 14;
-    gainProgress(this.state.cultivo, 'meditacao', 3.2 * dt * this.trainBoost, { qualidade: nearPagoda ? 1.4 : 1 }, this.time);
+    gainProgress(this.state.cultivo, 'meditacao', 3.2 * dt * this.trainBoost, { qualidade: nearPagoda ? 1.4 : 1, peso: dt }, this.time);
     this.questEvent('meditar', dt);
     this.checkStageChange();
   }

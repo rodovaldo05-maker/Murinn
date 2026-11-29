@@ -527,6 +527,14 @@ export class HUD {
       ctx.arc(tx(n.pos.x), tz(n.pos.z), 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    for (const bst of g.beasts) {
+      ctx.fillStyle = bst.contratada ? '#9fe0ff' : '#e8e0d0';
+      ctx.beginPath();
+      ctx.moveTo(tx(bst.pos.x), tz(bst.pos.z) - 4);
+      ctx.lineTo(tx(bst.pos.x) + 4, tz(bst.pos.z) + 3);
+      ctx.lineTo(tx(bst.pos.x) - 4, tz(bst.pos.z) + 3);
+      ctx.fill();
+    }
     for (const v of g.village.npcs) {
       if (!v.rig.root.visible) continue;
       ctx.fillStyle = '#ffffff';

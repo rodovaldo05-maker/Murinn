@@ -366,3 +366,4 @@ img { pointer-events: none; }
 .missao .btn-ouro { flex: 0 0 auto; }
 /* Com o menu aberto, os avisos descem para o rodapé e não cobrem a lista. */
 .menu.aberto ~ .toasts { top: auto; bottom: 10px; }
+.numero-cultivo { color: #ffd24a; font-size: 17px; text-shadow: 0 0 6px rgba(255,180,40,.8), 0 2px 2px #000; }

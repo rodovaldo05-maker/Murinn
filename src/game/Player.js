@@ -3,13 +3,14 @@ import { Actor } from './Actor.js';
 import { VoidStep } from './VoidStep.js';
 import { Traversal } from './Traversal.js';
 import { Training } from './Training.js';
+import { BESTA } from './Beast.js';
 import recipes from '../data/recipes.json';
 import { RECEITAS, cancelar, concluir, iniciar } from '../inventory/Crafting.js';
 import { CAPACITY, ITEMS, addItem } from '../inventory/Inventory.js';
 import { gainProgress } from '../cultivation/Cultivation.js';
 import { botoesDaPostura } from './Loadout.js';
 import { NexusRig, SKINS } from '../render/NexusRig.js';
-import { poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseColherErvas, poseMartelar, poseMachadar, poseMexer, attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
+import { poseMontado, poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseColherErvas, poseMartelar, poseMachadar, poseMexer, attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
@@ -139,7 +140,7 @@ export class Player extends Actor {
 
   syncWeaponHolster() {
     // Na bainha durante as ações que ocupam as mãos; ao sacar, chega à mão na metade do gesto.
-    const naMao = this.armed && !['nadando', 'escalada', 'manto', 'meditando', 'coletando', 'fabricando', 'treinando'].includes(this.state)
+    const naMao = this.armed && !['nadando', 'escalada', 'manto', 'meditando', 'coletando', 'fabricando', 'treinando', 'montado'].includes(this.state)
       && !(this.state === 'sacar' && this.stateT < 0.2);
     if (this.weaponInHand !== naMao) {
       this.weaponInHand = naMao;
@@ -181,6 +182,7 @@ export class Player extends Actor {
         this.voidStep = null;
       }
       if (this.task) this.interruptTask();
+      if (this.mounted) this.dismount(true);
       this.traversal.climb = null;
       this.traversal.mantle = null;
       this.traversal.swim = null;
@@ -206,6 +208,10 @@ export class Player extends Actor {
       return;
     }
 
+    if (this.state === 'montado') {
+      this.updateMounted(dt, input, wx, wz, mag);
+      return;
+    }
     // Escalada, içar na borda e natação têm controle próprio de posição.
     if (this.state === 'manto') {
       this.speedNow = 0;
@@ -382,6 +388,7 @@ export class Player extends Actor {
 
   renderSync(alpha, dt) {
     super.renderSync(alpha, dt);
+    if (this.state === 'montado') this.rig.root.position.y += 1.05; // na sela
     if (this.shieldT > 0) this.rig.flash(0x4a2a00, true);
     else if (this.parryT > 0) this.rig.flash(0x1f3a5a, true);
   }
@@ -697,6 +704,79 @@ export class Player extends Actor {
     }
   }
 
+  /** Monta na besta contratada: o colisor dela sai de cena e o discípulo conduz. */
+  mount(beast) {
+    if (this.busy || !this.ch.grounded) return;
+    if (this.postura === 'arma') this.setPostura('nada');
+    this.mounted = beast;
+    beast.montada = true;
+    beast.ch.collider.setEnabled(false);
+    this.physicsMoveTo(beast.pos);
+    this.yaw = beast.yaw;
+    this.sprinting = false;
+    this.setState('montado');
+    this.game.toast('Montado: Correr galopa · Pular salta · Interagir desmonta');
+  }
+
+  dismount(silencioso = false) {
+    const b = this.mounted;
+    if (!b) return;
+    this.mounted = null;
+    b.montada = false;
+    b.ch.collider.setEnabled(true);
+    // A besta fica ao lado; o discípulo desce à esquerda.
+    const lx = this.pos.x - Math.cos(this.yaw) * 1.2;
+    const lz = this.pos.z + Math.sin(this.yaw) * 1.2;
+    b.teleport(this.pos.x, this.pos.z);
+    this.physicsMoveTo({ x: lx, y: this.pos.y, z: lz });
+    if (this.state === 'montado') this.setState('livre');
+    if (!silencioso) this.game.audio.play('golpe');
+  }
+
+  physicsMoveTo(p) {
+    this.game.physics.teleportCharacter(this.ch, p.x, p.y, p.z);
+    this.pos.set(p.x, p.y, p.z);
+    this.prevPos.copy(this.pos);
+  }
+
+  updateMounted(dt, input, wx, wz, mag) {
+    const b = this.mounted;
+    if (input.consume('correr')) this.sprinting = !this.sprinting;
+    if (input.consume('atacar') || input.consume('esquivar')) this.game.toast('Desmonte para lutar');
+    for (let i = 1; i <= 4; i++) input.consume(`hab${i}`);
+    this.useHotbarInputs(input, true);
+    const v = (this.sprinting ? BESTA.galope : BESTA.velocidade) * mag;
+    let vx = 0;
+    let vz = 0;
+    if (mag > 0.05) {
+      vx = (wx / mag) * v;
+      vz = (wz / mag) * v;
+      this.faceTowards(this.pos.x + wx, this.pos.z + wz, dt, 5);
+    }
+    if (input.consume('pular') && this.ch.grounded) this.vy = BESTA.salto;
+    const moved = this.physicsMove(dt, vx, vz);
+    this.speedNow = moved;
+    // A besta acompanha o discípulo (posição, direção e passada).
+    b.prevPos.copy(b.pos);
+    b.prevYaw = b.yaw;
+    b.pos.copy(this.pos);
+    b.yaw = this.yaw;
+    b.speedNow = moved;
+    b.fase += moved * dt * 1.9;
+    this.rideDist = (this.rideDist ?? 0) + moved * dt;
+    if (this.rideDist >= 10) {
+      this.rideDist -= 10;
+      this.game.questEvent('montaria', 10);
+      gainProgress(this.game.state.cultivo, 'besta_montaria', 0.8 * this.game.trainBoost, {}, this.game.time);
+    }
+    // Água funda: desmonta (a besta não nada).
+    const w = this.game.arena.waterAt(this.pos.x, this.pos.z);
+    if (w && w.surface - this.pos.y > 0.6) {
+      this.dismount(true);
+      this.game.toast('A besta não entra na água funda');
+    }
+  }
+
   startGather(node) {
     if (this.busy) return;
     if (this.postura === 'arma') this.setPostura('nada');
@@ -786,7 +866,7 @@ export class Player extends Actor {
     }
     if (this.state === 'meditando') this.setState('livre');
     if (this.state === 'treinando') this.training.stop('Treino interrompido');
-    if (!['defesa', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida'].includes(this.state) && !(this.shieldT > 0)) {
+    if (!['defesa', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida', 'montado'].includes(this.state) && !(this.shieldT > 0)) {
       this.attack = null;
       this.cast = null;
       this.setState('atingido');
@@ -836,6 +916,10 @@ export class Player extends Actor {
       case 'treinando':
         pose = this.training.pose();
         speed = this.training.tipo === 'kata' ? 30 : 14;
+        break;
+      case 'montado':
+        pose = poseMontado(this.animT, clamp((this.speedNow ?? 0) / BESTA.galope, 0, 1), this.mounted?.fase ?? 0);
+        speed = 12;
         break;
       case 'escalada': {
         const c = this.traversal.climb;

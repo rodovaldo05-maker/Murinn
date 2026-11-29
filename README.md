@@ -1,11 +1,11 @@
 # MURIM
 
 RPG de cultivo Murim em voxel 3D: terceira pessoa, combate em tempo real, HTML/JavaScript empacotado para Android.
-Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.8.2**, com um personagem jogável numa arena.
+Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.9.0**, com um personagem jogável numa arena.
 
 ## Instalar no celular
 
-1. Baixe `builds/murim-0.8.2-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
+1. Baixe `builds/murim-0.9.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
 2. Abra o arquivo e permita "instalar apps de fontes desconhecidas" quando o Android pedir.
 3. O jogo abre em paisagem e em tela cheia. Funciona offline.
 
@@ -22,6 +22,7 @@ O APK é de **depuração** (assinado com chave de teste), adequado para testar 
 | Técnicas | Barra inferior: Corte de Qi, Palma Flamejante (queimadura), Lanças de Gelo (lentidão), Vórtice Sombrio (puxa), Lótus (cura), Passo do Vazio (voo pisando no vazio, sem nada embaixo: joystick salta, Pular sobe, Defender desce, a técnica de novo pisa e cai com impacto). Custam Qi e têm recarga. |
 | Corpos | Configurações → biotipo, traje, pele e Laboratório de Corpos. Sem arma equipada o personagem luta com os golpes do monge. |
 | Profissões e comércio | Toque no aviso (ou E) perto de ervas, veios e troncos para coletar. Caldeirão de Alquimia ao lado do pagoda e Forja na vila fabricam pílulas, talismãs, armas e armaduras. Mercador Wen na vila compra e vende. |
+| Bestas | Corcéis de chifre a nordeste e noroeste (triângulos no minimapa): chegue andando e ofereça pãezinhos até 100% de confiança. Depois ele segue você; interaja para montar e desmontar. |
 | Inimigos | 3 bandidos a leste (piscam em vermelho antes de golpear) e o chefe Lâmina Rubra a sudoeste (golpe sísmico com aviso no chão; mais rápido abaixo de 50% de vida). |
 | Cultivo | Bonecos de treino, combate e meditação (botão de lótus à direita; mais forte perto do pagode) dão progresso com retornos decrescentes. 9 estágios → perfeição → Ruptura no painel Cultivo. |
 | Posturas | Barra de itens no centro: toque na espada ou nas mãos para segurar (toque de novo solta). Botão de bainha guarda/saca a arma. Os 4 botões ao redor do ataque mudam conforme a postura; sem nada, só ações básicas. |

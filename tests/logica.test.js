@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/core/Rng.js';
 import {
-  attemptBreakthrough, createCultivationState, decayRepetitions, gainProgress, progressNeeded,
+  SESSION_CAP_FACTOR, attemptBreakthrough, createCultivationState, decayRepetitions, gainProgress, progressNeeded,
 } from '../src/cultivation/Cultivation.js';
 import { HitRegistry, computeDamage } from '../src/combat/HitRegistry.js';
 import {
@@ -16,19 +16,40 @@ describe('cultivo', () => {
     expect(s.estagio).toBe(2);
   });
 
-  it('aplica retornos decrescentes para a mesma fonte', () => {
+  it('aplica retornos decrescentes para a mesma fonte, com piso', () => {
     const s = createCultivationState();
     const primeiro = gainProgress(s, 'soco', 2, {}, 0);
     let ultimo = 0;
-    for (let i = 0; i < 30; i++) ultimo = gainProgress(s, 'soco', 2, {}, 0);
-    expect(ultimo).toBeLessThan(primeiro * 0.3);
+    // Cada chamada numa janela nova: só a penalidade por repetição atua (sem o limite por minuto).
+    for (let i = 1; i <= 60; i++) ultimo = gainProgress(s, 'soco', 2, {}, i * 61);
+    expect(ultimo).toBeLessThan(primeiro * 0.5);
+    expect(ultimo).toBeGreaterThanOrEqual(primeiro * 0.39); // nunca cai abaixo de 40%
+  });
+
+  it('fonte contínua conta repetição por segundo, não por quadro', () => {
+    const s = createCultivationState();
+    for (let i = 0; i < 60; i++) gainProgress(s, 'meditacao', 3.2 / 60, { peso: 1 / 60 }, i / 60);
+    expect(s.repeticoes.meditacao).toBeCloseTo(1, 5);
+  });
+
+  it('ritmo: meditar sobe o 1º estágio em menos de 30 s', () => {
+    const s = createCultivationState();
+    let t = 0;
+    while (s.estagio === 1 && t < 120) {
+      gainProgress(s, 'meditacao', 3.2 / 60, { peso: 1 / 60 }, t);
+      decayRepetitions(s, 1 / 60);
+      t += 1 / 60;
+    }
+    expect(t).toBeLessThan(30);
   });
 
   it('limita o ganho por janela de sessão (anti-spam)', () => {
     const s = createCultivationState();
     let total = 0;
     for (let i = 0; i < 500; i++) total += gainProgress(s, `f${i}`, 50, {}, 0);
-    expect(total).toBeLessThanOrEqual(progressNeeded(0, 1) * 0.6 + 1e-9);
+    // O limite acompanha o custo do estágio atual (o maior da janela).
+    expect(total).toBeLessThanOrEqual(progressNeeded(0, s.estagio) * SESSION_CAP_FACTOR + 1e-9);
+    expect(total).toBeGreaterThan(0);
   });
 
   it('descanso restaura a novidade', () => {

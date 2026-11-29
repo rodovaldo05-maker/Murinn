@@ -19,9 +19,11 @@ await p.evaluate(() => {
   pl.startAttack = function () { const antes = this.attack; orig(); if (this.attack && this.attack !== antes) window.__golpes.push(this.attack.data.golpe); };
 });
 let falhas = 0;
-const confere = async (nome, esperado) => {
+// A ordem tem de seguir o combo; toques mais rápidos que os golpes não acumulam fila (só um fica
+// guardado), então pode sair um golpe a menos. Exige pelo menos `minimo` golpes na ordem certa.
+const confere = async (nome, esperado, minimo = esperado.length) => {
   const g = await p.evaluate(() => window.__golpes);
-  const ok = esperado.every((x, i) => g[i] === x);
+  const ok = g.length >= minimo && g.every((x, i) => x === esperado[i % esperado.length]);
   if (!ok) falhas++;
   console.log(ok ? 'OK ' : 'FALHOU', nome, g.join(' → '));
   await p.evaluate(() => { window.__golpes = []; });
@@ -31,11 +33,11 @@ const ESPADA = ['horizontal', 'reverso', 'ascendente', 'descendente', 'estocada'
 for (const ms of [180, 380]) {
   for (let i = 0; i < 5; i++) { await p.keyboard.press('KeyJ'); await p.waitForTimeout(ms); }
   await p.waitForTimeout(900);
-  await confere(`espada, toques a cada ${ms} ms`, ESPADA);
+  await confere(`espada, toques a cada ${ms} ms`, ESPADA, ms < 300 ? 4 : 5);
 }
 await p.keyboard.down('KeyJ'); await p.waitForTimeout(2600); await p.keyboard.up('KeyJ');
 await p.waitForTimeout(900);
-await confere('espada, botão segurado', ESPADA.slice(0, 4));
+await confere('espada, botão segurado', ESPADA, 4);
 await p.keyboard.press('KeyZ'); await p.waitForTimeout(500);
 await p.evaluate(() => { window.__golpes = []; });
 for (let i = 0; i < 6; i++) { await p.keyboard.press('KeyJ'); await p.waitForTimeout(250); }

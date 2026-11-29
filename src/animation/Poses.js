@@ -780,3 +780,14 @@ export function poseAceno(t) {
   const g = Math.sin(t * 9);
   return { ...poseIdle(t, false), uaR: [-2.6, 0, -0.5 - 0.25 * g], faR: [-0.4, 0, 0], head: [-0.1, 0, 0.1], punhoR: 0 };
 }
+
+/** Montado: pernas abertas sobre a sela, rédeas nas mãos; inclina e acompanha o galope. */
+export function poseMontado(t, k = 0, fase = 0) {
+  const bob = Math.sin(fase * 2) * 0.06 * k;
+  return {
+    pelvis: [0.05 * k, 0, 0], spine: [0.1 + 0.25 * k + bob, 0, 0], chest: [0.05 + 0.15 * k, 0, 0], head: [-0.15 - 0.3 * k, 0, 0],
+    uaL: [-0.85 - 0.2 * k, 0, 0.15], faL: [-0.9, 0, 0], uaR: [-0.85 - 0.2 * k, 0, -0.15], faR: [-0.9, 0, 0],
+    thL: [-1.35, 0, 0.55], shL: [1.45, 0, 0], ftL: [0.2, 0, 0], thR: [-1.35, 0, -0.55], shR: [1.45, 0, 0], ftR: [0.2, 0, 0],
+    drop: -0.05, punhoL: 1, punhoR: 1,
+  };
+}

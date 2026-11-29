@@ -1,5 +1,5 @@
 {
-  "versao": "0.8.0",
+  "versao": "0.9.0",
   "atualizado": "2026-11-29",
   "observacao": "Versão de teste pedida pelo usuário: fatia jogável que antecipa partes das fases 01, 02, 03, 04, 08 e 10. Nenhuma fase está 'accepted' sem os critérios completos do Projeto Mestre.",
   "fases": [
@@ -64,7 +64,8 @@
         "Meditação com interrupção",
         "Falha de ruptura recuperável",
         "Flexão, agachamento e kata com repetição completa",
-        "Corrida e boneco de reflexos"
+        "Corrida e boneco de reflexos",
+        "Ritmo de cultivo ajustável em dados; fontes contínuas contam por segundo"
       ],
       "pendente": [
         "Grafo de meridianos com capacidade e bloqueios",
@@ -103,13 +104,14 @@
       "feito": [
         "Coleta de ervas, minério e madeira com renascimento",
         "Alquimia e forja data-driven com reserva, conclusão e devolução transacionais",
-        "Animações de coleta e de ofício"
+        "Animações de coleta e de ofício",
+        "Corcel de Chifre: comportamento selvagem, confiança, contrato, seguir, montaria com trote e galope"
       ],
       "pendente": [
         "Talismãs com traçado de glifos",
         "Formações",
-        "Bestas e montaria",
-        "Qualidade de fabricação"
+        "Qualidade de fabricação",
+        "Mais espécies (serpentina, alada), evolução e combate montado"
       ]
     },
     {
@@ -160,7 +162,7 @@
   "testes": {
     "unidade": {
       "comando": "npm test",
-      "resultado": "23/23 aprovados"
+      "resultado": "25/25 aprovados"
     },
     "navegador": {
       "comando": "node tests/e2e/jogar.mjs",
@@ -171,5 +173,5 @@
     },
     "fps": "Não medido em aparelho. 11–12 FPS no servidor sem GPU, valor que não representa o celular."
   },
-  "proximaTarefa": "Bestas e montaria (fase 07) ou seitas e NPCs com memória (fase 06), conforme o retorno do teste no aparelho."
+  "proximaTarefa": "Seita e NPCs com memória (fase 06) ou mais espécies de bestas, conforme o retorno do teste no aparelho."
 }

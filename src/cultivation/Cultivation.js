@@ -5,9 +5,11 @@ import { clamp } from '../core/Rng.js';
 export const STAGES = realms.estagiosPorReino;
 export const REALMS = realms.reinos;
 
+// Ritmo de evolução (ajustável em data/realms.json → ritmo).
+export const RITMO = realms.ritmo;
 // Limite de ganho por janela de 60 s, para impedir progresso por spam.
 const SESSION_WINDOW = 60;
-const SESSION_CAP_FACTOR = 0.6; // fração do custo do estágio por janela
+export const SESSION_CAP_FACTOR = RITMO.limitePorMinuto; // estágios por janela
 
 export function createCultivationState() {
   return {
@@ -24,7 +26,7 @@ export function createCultivationState() {
 }
 
 export function progressNeeded(reino, estagio) {
-  return Math.round(100 * Math.pow(1.35, reino) * (1 + 0.18 * (estagio - 1)));
+  return Math.round(RITMO.custoBase * Math.pow(RITMO.crescimentoPorReino, reino) * (1 + RITMO.crescimentoPorEstagio * (estagio - 1)));
 }
 
 export function realmName(state) {
@@ -45,7 +47,9 @@ export function derivedStats(state) {
 }
 
 /**
- * Ganho = base × qualidade × desafio × recuperação × novidade, cada fator limitado.
+ * Ganho = base × taxa × qualidade × desafio × recuperação × novidade, cada fator limitado.
+ * factors.peso = quanto esta chamada conta como repetição (padrão 1). Fontes contínuas
+ * (meditar, nadar, escalar) passam o tempo decorrido, contando 1 repetição por segundo.
  * Retorna o ganho efetivamente aplicado (0 quando bloqueado).
  */
 export function gainProgress(state, source, base, factors = {}, now = 0) {
@@ -54,18 +58,19 @@ export function gainProgress(state, source, base, factors = {}, now = 0) {
   const desafio = clamp(factors.desafio ?? 1, 0.2, 2);
   const recuperacao = clamp(1 - state.fadiga / 150, 0.25, 1);
   const reps = state.repeticoes[source] ?? 0;
-  const novidade = clamp(1 / (1 + reps * 0.15), 0.2, 1);
+  const novidade = clamp(1 / (1 + reps * RITMO.penalidadeRepeticao), RITMO.novidadeMinima, 1);
 
   if (now - state.janela.inicio >= SESSION_WINDOW) state.janela = { inicio: now, ganho: 0 };
   const cap = progressNeeded(state.reino, state.estagio) * SESSION_CAP_FACTOR;
   const livre = Math.max(0, cap - state.janela.ganho);
 
-  let ganho = Math.min(base * qualidade * desafio * recuperacao * novidade, livre);
+  let ganho = Math.min(base * RITMO.taxa * qualidade * desafio * recuperacao * novidade, livre);
   if (state.perfeicao) ganho = 0; // na perfeição só a ruptura avança
   if (ganho <= 0) return 0;
 
-  state.repeticoes[source] = reps + 1;
+  state.repeticoes[source] = reps + (factors.peso ?? 1);
   state.janela.ganho += ganho;
+  state.totalGanho = (state.totalGanho ?? 0) + ganho;
   state.progresso += ganho;
   applyStageUps(state);
   return ganho;
@@ -89,7 +94,7 @@ function applyStageUps(state) {
 // Repetições decaem com o tempo: descanso restaura a novidade.
 export function decayRepetitions(state, dt) {
   for (const k of Object.keys(state.repeticoes)) {
-    state.repeticoes[k] = Math.max(0, state.repeticoes[k] - dt * 0.5);
+    state.repeticoes[k] = Math.max(0, state.repeticoes[k] - dt * RITMO.recuperacaoRepeticao);
     if (state.repeticoes[k] === 0) delete state.repeticoes[k];
   }
   state.fadiga = Math.max(0, state.fadiga - dt * 2);
