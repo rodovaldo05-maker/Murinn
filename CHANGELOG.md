@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 — Correção do menu no celular
+
+### Corrigido
+- Aba de Missões (e outras listas longas) no celular: a janela do menu crescia com o conteúdo e era empurrada para fora da tela, cortando a lista. Agora a janela tem altura fixa e só a lista rola com o dedo.
+- Com o menu aberto, os avisos aparecem no rodapé em vez de cobrir as primeiras linhas.
+
 ## 0.8.0 — Animação própria para cada ação
 
 ### Adicionado

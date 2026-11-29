@@ -172,10 +172,10 @@ img { pointer-events: none; }
 .btn-perigo { padding: 10px 22px; background: #3a1010; border: 2px solid #c0392b; color: #ffb0a0; border-radius: 3px; min-height: 44px; }
 
 /* ---- Menu ---- */
-.menu { position: absolute; inset: 0; display: none; place-items: center; background: rgba(5,4,8,.55); z-index: 20; }
+.menu { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5,4,8,.55); z-index: 20; }
 .tela-morte { z-index: 25; }
 .toasts { z-index: 30; }
-.menu.aberto { display: grid; }
+.menu.aberto { display: flex; }
 .menu-janela { position: relative; display: flex; width: min(94%, 980px); height: min(90%, 560px); background: var(--painel); border-radius: 4px; }
 .menu-janela::before, .menu-janela::after { content: ''; position: absolute; width: 22px; height: 22px; border: 3px solid var(--ouro-claro); }
 .menu-janela::before { left: 4px; top: 4px; border-right: 0; border-bottom: 0; }
@@ -355,3 +355,14 @@ img { pointer-events: none; }
 .mercadoria small { opacity: .75; }
 .saldo { display: flex; align-items: center; gap: 6px; color: var(--ouro-claro); }
 .saldo img { width: 28px; height: 28px; }
+
+/* A janela tem altura fixa (relativa à tela) e só o conteúdo rola: listas longas não empurram o menu. */
+.menu-janela { max-height: 90%; min-height: 0; }
+.menu-conteudo { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.menu-abas { min-height: 0; }
+.missao { flex-wrap: nowrap; }
+.missao > div:first-child { min-width: 0; }
+.missao small { display: block; overflow-wrap: anywhere; }
+.missao .btn-ouro { flex: 0 0 auto; }
+/* Com o menu aberto, os avisos descem para o rodapé e não cobrem a lista. */
+.menu.aberto ~ .toasts { top: auto; bottom: 10px; }
