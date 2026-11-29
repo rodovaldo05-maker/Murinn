@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "estacoes": {
+    "alquimia": { "nome": "Caldeirão de Alquimia", "icone": "profissao_alquimia" },
+    "forja": { "nome": "Forja da Seita", "icone": "profissao_forja" }
+  },
+  "receitas": {
+    "rc_pilula_cura": { "estacao": "alquimia", "produto": ["consumivel_pilula_cura", 2], "insumos": [["recurso_ervas", 2]], "duracao": 2.5 },
+    "rc_pilula_qi": { "estacao": "alquimia", "produto": ["consumivel_pilula_qi", 2], "insumos": [["recurso_ervas", 1], ["recurso_cristais", 1]], "duracao": 2.5 },
+    "rc_antidoto": { "estacao": "alquimia", "produto": ["consumivel_antidoto", 1], "insumos": [["recurso_ervas", 2]], "duracao": 2 },
+    "rc_elixir": { "estacao": "alquimia", "produto": ["consumivel_elixir", 1], "insumos": [["recurso_ervas", 3], ["recurso_cristais", 2]], "duracao": 4 },
+    "rc_pilula_ruptura": { "estacao": "alquimia", "produto": ["consumivel_pilula_ruptura", 1], "insumos": [["recurso_cristais", 4], ["recurso_ervas", 4]], "duracao": 6 },
+    "rc_talisma_fogo": { "estacao": "alquimia", "produto": ["talisma_fogo", 2], "insumos": [["recurso_madeira", 1], ["recurso_cristais", 1]], "duracao": 3 },
+    "rc_talisma_cura": { "estacao": "alquimia", "produto": ["talisma_cura", 2], "insumos": [["recurso_madeira", 1], ["recurso_ervas", 2]], "duracao": 3 },
+    "rc_talisma_protecao": { "estacao": "alquimia", "produto": ["talisma_protecao", 1], "insumos": [["recurso_madeira", 1], ["recurso_minerio", 1], ["recurso_cristais", 1]], "duracao": 3.5 },
+    "rc_sabre": { "estacao": "forja", "produto": ["arma_sabre", 1], "insumos": [["recurso_minerio", 4], ["recurso_madeira", 1]], "duracao": 5 },
+    "rc_lanca": { "estacao": "forja", "produto": ["arma_lanca", 1], "insumos": [["recurso_minerio", 3], ["recurso_madeira", 3]], "duracao": 5 },
+    "rc_lamina_jade": { "estacao": "forja", "produto": ["arma_lamina_jade", 1], "insumos": [["recurso_minerio", 6], ["recurso_cristais", 4], ["recurso_madeira", 1]], "duracao": 7 },
+    "rc_elmo": { "estacao": "forja", "produto": ["armadura_elmo", 1], "insumos": [["recurso_minerio", 3]], "duracao": 4 },
+    "rc_peitoral": { "estacao": "forja", "produto": ["armadura_peitoral", 1], "insumos": [["recurso_minerio", 5]], "duracao": 5 },
+    "rc_luvas": { "estacao": "forja", "produto": ["armadura_luvas", 1], "insumos": [["recurso_minerio", 2], ["recurso_madeira", 1]], "duracao": 3.5 },
+    "rc_botas": { "estacao": "forja", "produto": ["armadura_botas", 1], "insumos": [["recurso_minerio", 2]], "duracao": 3.5 }
+  },
+  "coleta": {
+    "erva": { "nome": "Ervas Medicinais", "item": "recurso_ervas", "qtd": [1, 3], "duracao": 1.4, "renasce": 45, "profissao": "herborismo" },
+    "minerio": { "nome": "Veio de Minério", "item": "recurso_minerio", "qtd": [1, 2], "duracao": 2.2, "renasce": 60, "profissao": "mineracao", "extra": ["recurso_cristais", 0.25] },
+    "madeira": { "nome": "Tronco Espiritual", "item": "recurso_madeira", "qtd": [1, 2], "duracao": 1.8, "renasce": 50, "profissao": "lenhador" }
+  },
+  "loja": {
+    "estoque": {
+      "consumivel_pilula_cura": [12, 15], "consumivel_pilula_qi": [12, 15], "consumivel_alimento": [4, 20],
+      "consumivel_antidoto": [8, 6], "talisma_fogo": [18, 8], "talisma_protecao": [30, 4], "recurso_ervas": [5, 20], "recurso_minerio": [8, 15]
+    },
+    "venda": {
+      "recurso_ervas": 2, "recurso_minerio": 4, "recurso_madeira": 3, "recurso_cristais": 9,
+      "arma_sabre": 40, "arma_lanca": 35, "arma_lamina_jade": 120, "armadura_elmo": 20, "armadura_peitoral": 30,
+      "armadura_luvas": 15, "armadura_botas": 12, "consumivel_pilula_cura": 5, "consumivel_pilula_qi": 5
+    },
+    "reposicao": 120
+  }
+}

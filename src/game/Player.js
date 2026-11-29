@@ -3,9 +3,13 @@ import { Actor } from './Actor.js';
 import { VoidStep } from './VoidStep.js';
 import { Traversal } from './Traversal.js';
 import { Training } from './Training.js';
+import recipes from '../data/recipes.json';
+import { RECEITAS, cancelar, concluir, iniciar } from '../inventory/Crafting.js';
+import { CAPACITY, ITEMS, addItem } from '../inventory/Inventory.js';
+import { gainProgress } from '../cultivation/Cultivation.js';
 import { botoesDaPostura } from './Loadout.js';
 import { NexusRig, SKINS } from '../render/NexusRig.js';
-import { attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
+import { poseColherErvas, poseMartelar, poseMachadar, poseMexer, attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
@@ -17,6 +21,12 @@ const COMBO_NADA = skills.ataqueBasicoSemArma.combo;
 const WALK = 4.2;
 const SPRINT = 7.2;
 const JUMP = 8.2;
+
+function addItemSafe(inv, id, qtd) {
+  const novo = !inv.pilhas.some((p) => p.id === id);
+  if (novo && inv.pilhas.length >= CAPACITY) return false;
+  return addItem(inv, id, qtd);
+}
 
 export function playerBody(game) {
   const c = game.state.config;
@@ -127,7 +137,7 @@ export class Player extends Actor {
   }
 
   get busy() {
-    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida', 'sacar'].includes(this.state);
+    return ['ataque', 'esquiva', 'tecnica', 'atingido', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida', 'sacar', 'coletando', 'fabricando'].includes(this.state);
   }
 
   update(dt, input, cam) {
@@ -158,6 +168,7 @@ export class Player extends Actor {
         this.voidStep.finish();
         this.voidStep = null;
       }
+      if (this.task) this.interruptTask();
       this.traversal.climb = null;
       this.traversal.mantle = null;
       this.traversal.swim = null;
@@ -201,6 +212,13 @@ export class Player extends Actor {
     }
     if (this.state !== 'vazio' && this.traversal.checkWater()) return;
     // Exercício em andamento: o Training conta as repetições; mover-se ou agir encerra.
+    // Coleta e fabricação: canalizadas; mover-se, agir ou ser atingido interrompe.
+    if (this.state === 'coletando' || this.state === 'fabricando') {
+      this.updateTask(dt, input, mag);
+      this.speedNow = 0;
+      this.physicsMove(dt, 0, 0);
+      return;
+    }
     if (this.state === 'treinando') {
       this.training.update(dt, input, mag);
       this.speedNow = 0;
@@ -609,7 +627,89 @@ export class Player extends Actor {
     }
   }
 
+  startGather(node) {
+    if (this.busy) return;
+    if (this.postura === 'arma') this.setPostura('nada');
+    this.task = { tipo: 'coleta', node, t: 0, dur: recipes.coleta[node.coleta].duracao };
+    this.setState('coletando');
+  }
+
+  /** Começa a fabricar numa estação: os insumos saem da mochila agora (reserva). */
+  startCraft(id) {
+    if (this.busy) return false;
+    const r = iniciar(this.game.state.inventario, id);
+    if (!r.ok) {
+      this.game.toast('Faltam materiais');
+      return false;
+    }
+    if (this.postura === 'arma') this.setPostura('nada');
+    this.task = { tipo: 'fabrica', estacao: RECEITAS[id].estacao, pedido: r.pedido, t: 0, dur: r.pedido.duracao };
+    this.setState('fabricando');
+    return true;
+  }
+
+  /** Progresso da tarefa atual (para a barra na HUD). */
+  get taskInfo() {
+    const t = this.task;
+    if (!t || (this.state !== 'coletando' && this.state !== 'fabricando')) return null;
+    const nome = t.tipo === 'coleta' ? recipes.coleta[t.node.coleta].nome : ITEMS[RECEITAS[t.pedido.id].produto[0]].nome;
+    return { rotulo: t.tipo === 'coleta' ? `Coletando ${nome}` : `Fabricando ${nome}`, k: t.t / t.dur };
+  }
+
+  interruptTask(msg) {
+    const t = this.task;
+    if (!t) return;
+    if (t.tipo === 'fabrica') {
+      cancelar(this.game.state.inventario, t.pedido);
+      this.game.toast(msg ?? 'Fabricação interrompida: materiais devolvidos');
+    } else if (msg) this.game.toast(msg);
+    this.task = null;
+    if (this.state === 'coletando' || this.state === 'fabricando') this.setState('livre');
+  }
+
+  updateTask(dt, input, mag) {
+    const t = this.task;
+    if (mag > 0.3 || input.consume('atacar') || input.consume('pular') || input.consume('esquivar')) {
+      this.interruptTask(t.tipo === 'coleta' ? 'Coleta interrompida' : undefined);
+      return;
+    }
+    t.t += dt;
+    const g = this.game;
+    if (t.tipo === 'fabrica' && Math.random() < 0.3) {
+      const c = t.estacao === 'forja' ? 0xff9a3a : 0x9dffb0;
+      g.vfx.burst({ x: this.pos.x + Math.sin(this.yaw) * 0.8, y: this.pos.y + 1, z: this.pos.z + Math.cos(this.yaw) * 0.8 }, c, 2, 2, { size: 0.08, life: 0.4, up: 2 });
+    }
+    if (t.t < t.dur) return;
+    const inv = g.state.inventario;
+    if (t.tipo === 'coleta') {
+      const def = recipes.coleta[t.node.coleta];
+      const qtd = def.qtd[0] + Math.floor(g.rng.next() * (def.qtd[1] - def.qtd[0] + 1));
+      const ganhos = [];
+      if (addItemSafe(inv, def.item, qtd)) ganhos.push(`${ITEMS[def.item].nome} ×${qtd}`);
+      if (def.extra && g.rng.next() < def.extra[1] && addItemSafe(inv, def.extra[0], 1)) ganhos.push(`${ITEMS[def.extra[0]].nome} ×1`);
+      g.village.harvest(t.node);
+      g.toast(ganhos.length ? `+ ${ganhos.join(', ')}` : 'Mochila cheia');
+      g.audio.play('item');
+      g.questEvent('coletar', qtd);
+      gainProgress(g.state.cultivo, `profissao_${def.profissao}`, 1.2 * g.trainBoost, {}, g.time);
+    } else {
+      const r = concluir(inv, t.pedido);
+      if (r.ok) {
+        const [item, qtd] = r.produto;
+        g.toast(`Pronto: ${ITEMS[item].nome} ×${qtd}`);
+        g.audio.play('ruptura');
+        g.vfx.burst(this.center, t.estacao === 'forja' ? 0xffd24a : 0x9dff8a, 20, 3, { size: 0.12, life: 0.7, up: 3 });
+        g.questEvent(t.estacao);
+        gainProgress(g.state.cultivo, `profissao_${t.estacao}`, 2.5 * g.trainBoost, { desafio: 1.1 }, g.time);
+      } else g.toast('Mochila cheia: materiais devolvidos');
+    }
+    g.checkStageChange();
+    this.task = null;
+    this.setState('livre');
+  }
+
   onHit(attacker, dano) {
+    if (this.state === 'coletando' || this.state === 'fabricando') this.interruptTask();
     if (this.state === 'meditando') this.setState('livre');
     if (this.state === 'treinando') this.training.stop('Treino interrompido');
     if (!['defesa', 'morto', 'vazio', 'escalada', 'manto', 'nadando', 'investida'].includes(this.state) && !(this.shieldT > 0)) {
@@ -648,6 +748,16 @@ export class Player extends Actor {
     switch (this.state) {
       case 'morto': pose = poseDead(this.stateT); speed = 10; break;
       case 'meditando': pose = poseMeditate(this.animT); speed = 6; break;
+      case 'coletando': {
+        const tipo = this.task?.node.coleta;
+        pose = tipo === 'erva' ? poseColherErvas(this.stateT) : tipo === 'minerio' ? poseMartelar(this.stateT, 0.7, true) : poseMachadar(this.stateT);
+        speed = 18;
+        break;
+      }
+      case 'fabricando':
+        pose = this.task?.estacao === 'forja' ? poseMartelar(this.stateT, 0.6) : poseMexer(this.stateT);
+        speed = 16;
+        break;
       case 'treinando':
         pose = this.training.pose();
         speed = this.training.tipo === 'kata' ? 30 : 14;

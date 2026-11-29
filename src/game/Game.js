@@ -14,6 +14,9 @@ import { Player } from './Player.js';
 import { Enemy } from './Enemy.js';
 import { Dummy, ReflexDummy } from './Actor.js';
 import { Combat } from './Combat.js';
+import { Village } from '../world/Village.js';
+import recipes from '../data/recipes.json';
+import { comprar, vender } from '../inventory/Crafting.js';
 import { QUESTS, advance, claim, createQuestState } from './Quests.js';
 import {
   attemptBreakthrough, breakthroughChance, createCultivationState, decayRepetitions, gainProgress, realmName,
@@ -58,6 +61,7 @@ export class Game {
       new Enemy(this, 'chefe', this.arena.bossSpot),
     ];
     this.boss = this.enemies[this.enemies.length - 1];
+    this.village = new Village(this);
 
     this.time = 0;
     this.dayTime = this.state.horaDoDia ?? 0.32; // começa de manhã
@@ -112,6 +116,7 @@ export class Game {
       afinidades: {},
       config,
       pos: null,
+      loja: null,
     };
   }
 
@@ -171,6 +176,12 @@ export class Game {
     this.player.update(dt, this.input, this.cameraRig);
     for (const e of this.enemies) e.update(dt);
     for (const d of this.dummies) d.update(dt);
+    this.village.update(dt, this.time);
+    // Interação ao alcance (coleta, oficinas, mercador).
+    const livre = ['livre', 'defesa'].includes(this.player.state) && this.player.ch.grounded;
+    this.interactTarget = livre ? this.village.nearest(this.player.pos) : null;
+    if (this.input.consume('interagir') && this.interactTarget) this.interact(this.interactTarget);
+    this.tickShop(dt);
     this.combat.update(dt);
     this.physics.step();
     this.input.endTick(dt);
@@ -189,6 +200,7 @@ export class Game {
     const look = this.input.takeLook();
     this.player.animate(dt);
     this.player.renderSync(alpha, dt);
+    this.village.render(alpha, dt);
     for (const e of this.enemies) {
       e.animate(dt);
       e.renderSync(alpha, dt);
@@ -280,6 +292,49 @@ export class Game {
     const sk = skills.tecnicas[fonte];
     if (sk) this.state.afinidades[sk.elemento] = Math.min(100, (this.state.afinidades[sk.elemento] ?? 0) + 0.5);
     this.checkStageChange();
+  }
+
+  interact(it) {
+    const p = this.player;
+    p.faceTowards(it.pos.x, it.pos.z, 1, 100);
+    if (it.tipo === 'coleta') p.startGather(it);
+    else if (it.tipo === 'estacao') this.ui.menu.open('oficina', { estacao: it.estacao });
+    else if (it.tipo === 'loja') this.ui.menu.open('loja');
+  }
+
+  /** Estoque do mercador: repõe aos poucos até o máximo. */
+  get loja() {
+    if (!this.state.loja) {
+      this.state.loja = { estoque: Object.fromEntries(Object.entries(recipes.loja.estoque).map(([id, [, max]]) => [id, max])), repoe: recipes.loja.reposicao };
+    }
+    return this.state.loja;
+  }
+
+  tickShop(dt) {
+    const l = this.loja;
+    l.repoe -= dt;
+    if (l.repoe > 0) return;
+    l.repoe = recipes.loja.reposicao;
+    for (const [id, [, max]] of Object.entries(recipes.loja.estoque)) l.estoque[id] = Math.min(max, (l.estoque[id] ?? 0) + Math.ceil(max / 4));
+  }
+
+  buy(id) {
+    const preco = recipes.loja.estoque[id][0];
+    const r = comprar(this.state.inventario, this.loja.estoque, id, preco);
+    const msg = { sem_estoque: 'Esgotado', sem_pedras: 'Pedras espirituais insuficientes', mochila_cheia: 'Mochila cheia' };
+    if (r.ok) {
+      this.audio.play('item');
+      this.questEvent('compra');
+    } else this.toast(msg[r.motivo]);
+    return r;
+  }
+
+  sell(id) {
+    const preco = recipes.loja.venda[id];
+    if (!preco) return { ok: false };
+    const r = vender(this.state.inventario, id, preco);
+    if (r.ok) this.audio.play('item');
+    return r;
   }
 
   onReflexSuccess() {

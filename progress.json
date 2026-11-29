@@ -1,48 +1,175 @@
 {
-  "versao": "0.1.0",
-  "atualizado": "2026-11-28",
+  "versao": "0.7.0",
+  "atualizado": "2026-11-29",
   "observacao": "Versão de teste pedida pelo usuário: fatia jogável que antecipa partes das fases 01, 02, 03, 04, 08 e 10. Nenhuma fase está 'accepted' sem os critérios completos do Projeto Mestre.",
   "fases": [
     {
-      "phaseId": "01", "nome": "Motor, física e laboratório", "status": "implemented",
-      "feito": ["Engine com passo fixo e interpolação", "Rapier com cápsula cinemática, degraus e rampas", "CameraRig com colisão e travamento", "InputRouter com teclado, toque e gamepad", "Arena com rampas, escada, obstáculos e bonecos"],
-      "pendente": ["Laboratório de depuração (pausa, avanço por tick, visualização de hitboxes)", "Relatório JSON com seed", "Teste automatizado de 100 saltos e rampas"]
+      "phaseId": "01",
+      "nome": "Motor, física e laboratório",
+      "status": "implemented",
+      "feito": [
+        "Engine com passo fixo e interpolação",
+        "Rapier com cápsula cinemática, degraus e rampas",
+        "CameraRig com colisão e travamento",
+        "InputRouter com teclado, toque e gamepad",
+        "Arena com rampas, escada, obstáculos e bonecos"
+      ],
+      "pendente": [
+        "Laboratório de depuração (pausa, avanço por tick, visualização de hitboxes)",
+        "Relatório JSON com seed",
+        "Teste automatizado de 100 saltos e rampas"
+      ]
     },
     {
-      "phaseId": "02", "nome": "Modelos, esqueletos e animações", "status": "in_progress",
-      "feito": ["Rig voxel hierárquico com 11 articulações", "Poses procedurais com blend independente de FPS", "Arma presa à mão"],
-      "pendente": ["82 clipes com tracks explícitas", "IK de pés e mãos", "LOD", "Roupas com painéis articulados completos"]
+      "phaseId": "02",
+      "nome": "Modelos, esqueletos e animações",
+      "status": "in_progress",
+      "feito": [
+        "Rig voxel hierárquico com 11 articulações",
+        "Poses procedurais com blend independente de FPS",
+        "Arma presa à mão"
+      ],
+      "pendente": [
+        "82 clipes com tracks explícitas",
+        "IK de pés e mãos",
+        "LOD",
+        "Roupas com painéis articulados completos"
+      ]
     },
     {
-      "phaseId": "03", "nome": "Combate, armas e habilidades", "status": "implemented",
-      "feito": ["Estados preparo/ativo/recuperação", "Dano único por ataque e alvo (testado com 1000 ataques)", "Defesa, esquiva, combo, técnicas, projéteis, estados alterados", "IA de inimigos e chefe com telegraph"],
-      "pendente": ["Aparo com janela perfeita", "Agarrão", "Choque de técnicas", "Criador de técnicas", "Combate montado"]
+      "phaseId": "03",
+      "nome": "Combate, armas e habilidades",
+      "status": "implemented",
+      "feito": [
+        "Estados preparo/ativo/recuperação",
+        "Dano único por ataque e alvo (testado com 1000 ataques)",
+        "Defesa, esquiva, combo, técnicas, projéteis, estados alterados",
+        "IA de inimigos e chefe com telegraph"
+      ],
+      "pendente": [
+        "Aparo com janela perfeita",
+        "Agarrão",
+        "Choque de técnicas",
+        "Criador de técnicas",
+        "Combate montado"
+      ]
     },
     {
-      "phaseId": "04", "nome": "Cultivo, treino e evolução", "status": "implemented",
-      "feito": ["25 reinos, 9 estágios, perfeição e ruptura", "Ganho com fatores limitados e retornos decrescentes", "Meditação com interrupção", "Falha de ruptura recuperável"],
-      "pendente": ["Grafo de meridianos com capacidade e bloqueios", "Treino físico com repetições completas", "Tribulação com fases jogáveis"]
+      "phaseId": "04",
+      "nome": "Cultivo, treino e evolução",
+      "status": "implemented",
+      "feito": [
+        "25 reinos, 9 estágios, perfeição e ruptura",
+        "Ganho com fatores limitados e retornos decrescentes",
+        "Meditação com interrupção",
+        "Falha de ruptura recuperável",
+        "Flexão, agachamento e kata com repetição completa",
+        "Corrida e boneco de reflexos"
+      ],
+      "pendente": [
+        "Grafo de meridianos com capacidade e bloqueios",
+        "Treino físico com repetições completas",
+        "Tribulação com fases jogáveis"
+      ]
     },
-    { "phaseId": "05", "nome": "Terrenos e exploração", "status": "planned", "pendente": ["Chunks procedurais", "Streaming", "Interiores"] },
-    { "phaseId": "06", "nome": "NPCs, seitas e economia", "status": "planned" },
-    { "phaseId": "07", "nome": "Profissões, bestas e fabricação", "status": "planned" },
     {
-      "phaseId": "08", "nome": "Interfaces, áudio e efeitos", "status": "in_progress",
-      "feito": ["HUD responsiva conforme referência", "9 painéis funcionais", "Ícones SpriteCook integrados", "Áudio sintetizado", "Opção de efeitos reduzidos"],
-      "pendente": ["Fontes próprias Murim (WOFF2)", "UI kit SpriteCook com 9-slice", "Música e ambiente"]
+      "phaseId": "05",
+      "nome": "Terrenos e exploração",
+      "status": "planned",
+      "pendente": [
+        "Chunks procedurais",
+        "Streaming",
+        "Interiores"
+      ]
     },
-    { "phaseId": "09", "nome": "Multiplayer e persistência", "status": "in_progress", "feito": ["Save offline versionado com checksum, backup e migração"], "pendente": ["IndexedDB", "Servidor autoritativo"] },
     {
-      "phaseId": "10", "nome": "Otimização, testes e APK", "status": "implemented",
-      "feito": ["Build Vite offline", "Projeto Capacitor Android em paisagem e tela cheia", "APK de depuração compilado"],
-      "pendente": ["Teste em aparelho Android real (NÃO TESTADO)", "Medição de FPS e memória em aparelho", "Assinatura de release"]
+      "phaseId": "06",
+      "nome": "NPCs, seitas e economia",
+      "status": "in_progress",
+      "feito": [
+        "Vila com mercador (compra e venda transacionais, estoque que repõe)",
+        "Aldeões com rotina de dia e noite"
+      ],
+      "pendente": [
+        "Seitas e diplomacia",
+        "Economia simulada por estoque e transporte",
+        "Missões geradas por necessidades reais"
+      ]
+    },
+    {
+      "phaseId": "07",
+      "nome": "Profissões, bestas e fabricação",
+      "status": "in_progress",
+      "feito": [
+        "Coleta de ervas, minério e madeira com renascimento",
+        "Alquimia e forja data-driven com reserva, conclusão e devolução transacionais",
+        "Animações de coleta e de ofício"
+      ],
+      "pendente": [
+        "Talismãs com traçado de glifos",
+        "Formações",
+        "Bestas e montaria",
+        "Qualidade de fabricação"
+      ]
+    },
+    {
+      "phaseId": "08",
+      "nome": "Interfaces, áudio e efeitos",
+      "status": "in_progress",
+      "feito": [
+        "HUD responsiva conforme referência",
+        "9 painéis funcionais",
+        "Ícones SpriteCook integrados",
+        "Áudio sintetizado",
+        "Opção de efeitos reduzidos"
+      ],
+      "pendente": [
+        "Fontes próprias Murim (WOFF2)",
+        "UI kit SpriteCook com 9-slice",
+        "Música e ambiente"
+      ]
+    },
+    {
+      "phaseId": "09",
+      "nome": "Multiplayer e persistência",
+      "status": "in_progress",
+      "feito": [
+        "Save offline versionado com checksum, backup e migração"
+      ],
+      "pendente": [
+        "IndexedDB",
+        "Servidor autoritativo"
+      ]
+    },
+    {
+      "phaseId": "10",
+      "nome": "Otimização, testes e APK",
+      "status": "implemented",
+      "feito": [
+        "Build Vite offline",
+        "Projeto Capacitor Android em paisagem e tela cheia",
+        "APK de depuração compilado"
+      ],
+      "pendente": [
+        "Teste em aparelho Android real (NÃO TESTADO)",
+        "Medição de FPS e memória em aparelho",
+        "Assinatura de release"
+      ]
     }
   ],
   "testes": {
-    "unidade": { "comando": "npm test", "resultado": "13/13 aprovados" },
-    "navegador": { "comando": "node tests/e2e/jogar.mjs", "resultado": "sem erros de JavaScript; movimento, pulo, combate, técnicas, menus e meditação exercitados em Chromium com renderização por software" },
-    "android": { "resultado": "NÃO TESTADO em aparelho: o APK foi compilado e inspecionado (manifesto, orientação, conteúdo), mas não instalado" },
+    "unidade": {
+      "comando": "npm test",
+      "resultado": "23/23 aprovados"
+    },
+    "navegador": {
+      "comando": "node tests/e2e/jogar.mjs",
+      "resultado": "sem erros de JavaScript; movimento, pulo, combate, técnicas, menus e meditação exercitados em Chromium com renderização por software"
+    },
+    "android": {
+      "resultado": "NÃO TESTADO em aparelho: o APK foi compilado e inspecionado (manifesto, orientação, conteúdo), mas não instalado"
+    },
     "fps": "Não medido em aparelho. 11–12 FPS no servidor sem GPU, valor que não representa o celular."
   },
-  "proximaTarefa": "Coletar o retorno do teste no aparelho e corrigir; depois laboratório de depuração da fase 01."
+  "proximaTarefa": "Bestas e montaria (fase 07) ou seitas e NPCs com memória (fase 06), conforme o retorno do teste no aparelho."
 }

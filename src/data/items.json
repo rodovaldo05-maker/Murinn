@@ -231,6 +231,16 @@
       "tipo": "treino",
       "icone": "armadura_grevas",
       "descricao": "Enquanto usados: treino e cultivo rendem 50% mais, movimento 15% mais lento."
+    },
+    "arma_lamina_jade": {
+      "nome": "Lâmina de Jade Celeste",
+      "tipo": "arma",
+      "slot": "arma",
+      "icone": "arma_sabre",
+      "bonus": {
+        "ataque": 18,
+        "qiMax": 20
+      }
     }
   },
   "inventarioInicial": [

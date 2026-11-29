@@ -13,5 +13,9 @@ export const OUTFITS = {
   bandido: { nome: 'Bandido', tipo: 'colete', robe: 0x5b3a26, robe2: 0x3e2a1c, trim: 0x8a6a3a, sash: 0x7a1518, pants: 0x3a2c22, boots: 0x1e1610, wrap: 0x9a8a70, hair: 0x2a1c14, eye: 0x2a1c14, cabelo: 'bandana' },
   mestre: { nome: 'Mestre Lâmina Rubra', tipo: 'manto', robe: 0x3a0f14, robe2: 0x1a0a0c, trim: 0xd4a23a, sash: 0x111111, pants: 0x1a0c0e, boots: 0x0e0e0e, wrap: 0x8a7050, hair: 0xd8d8d8, eye: 0x7a1010, cabelo: 'longo', barba: true, ombreiras: true },
   monge: { nome: 'Monge Carmesim', tipo: 'monge', robe: 0xb92b40, robe2: 0xe8dcc0, trim: 0xe7b66a, sash: 0xe7b66a, pants: 0x221d24, boots: 0x15121a, wrap: 0xe8dcc0, hair: 0x15121a, eye: 0x3a2416, cabelo: 'raspado' },
+  aldeao: { nome: 'Aldeão', tipo: 'tunica', robe: 0x6a7a5a, robe2: 0x4a5a3a, trim: 0xb8a070, sash: 0x5a4030, pants: 0x4a3e30, boots: 0x2a2018, wrap: 0xb8a888, hair: 0x2a1c14, eye: 0x2a1c14, cabelo: 'curto' },
+  aldea: { nome: 'Aldeã', tipo: 'tunica', robe: 0x8a4a5a, robe2: 0x6a3a4a, trim: 0xe0c080, sash: 0x3a5a7a, pants: 0x4a3040, boots: 0x2a1820, wrap: 0xd0c0a0, hair: 0x1a1010, eye: 0x2a1c14, cabelo: 'coque' },
+  mercador: { nome: 'Mercador', tipo: 'manto', robe: 0x2a4a7a, robe2: 0x1a3060, trim: 0xd4a23a, sash: 0xd4a23a, pants: 0x1a2030, boots: 0x111111, wrap: 0xd4a23a, hair: 0x555555, eye: 0x2a1c14, cabelo: 'longo', barba: true },
+  ferreiro: { nome: 'Ferreiro', tipo: 'colete', robe: 0x3a2a20, robe2: 0x2a1e18, trim: 0x8a6a4a, sash: 0x7a1518, pants: 0x2a2420, boots: 0x111111, wrap: 0x6a5a4a, hair: 0x1a1210, eye: 0x2a1c14, cabelo: 'bandana' },
   base: { nome: 'Corpo base', tipo: 'nenhuma', robe: 0, robe2: 0, trim: 0, sash: 0, pants: 0, boots: 0, wrap: 0, hair: 0x2a2228, eye: 0x2a2228, cabelo: 'curto', neutro: true },
 };

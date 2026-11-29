@@ -14,6 +14,10 @@ export const QUESTS = [
   { id: 'kata', nome: 'Kata do Discípulo', desc: 'Complete 5 katas de punhos.', evento: 'kata', meta: 5, recompensa: [['talisma_protecao', 1]] },
   { id: 'reflexos', nome: 'Reflexos de Garça', desc: 'Defenda ou esquive 10 golpes do boneco de reflexos (faixa vermelha).', evento: 'reflexos', meta: 10, recompensa: [['consumivel_elixir', 1], ['talisma_fogo', 2]] },
   { id: 'corrida', nome: 'Vento nos Pés', desc: 'Corra 300 metros.', evento: 'corrida', meta: 300, recompensa: [['consumivel_pilula_qi', 2]] },
+  { id: 'coleta', nome: 'Mãos da Terra', desc: 'Colete 12 materiais (ervas, minério ou madeira).', evento: 'coletar', meta: 12, recompensa: [['item_pedras_espirituais', 40]] },
+  { id: 'alquimia', nome: 'Aprendiz de Alquimista', desc: 'Fabrique 3 vezes no Caldeirão de Alquimia (ao lado do pagoda).', evento: 'alquimia', meta: 3, recompensa: [['recurso_cristais', 3]] },
+  { id: 'forja', nome: 'O Primeiro Martelo', desc: 'Forje uma peça na Forja da vila.', evento: 'forja', meta: 1, recompensa: [['recurso_minerio', 4], ['item_pedras_espirituais', 30]] },
+  { id: 'comercio', nome: 'Pechincha', desc: 'Compre algo com o Mercador Wen na vila.', evento: 'compra', meta: 1, recompensa: [['consumivel_alimento', 2]] },
   { id: 'ruptura', nome: 'Primeira Ruptura', desc: 'Alcance o reino Despertar do Qi.', evento: 'reino', meta: 1, recompensa: [['artefato_anel', 1]] },
 ];
 

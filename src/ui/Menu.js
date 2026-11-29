@@ -5,6 +5,9 @@ import { ITEMS, SLOTS } from '../inventory/Inventory.js';
 import { progressNeeded, realmName, REALMS, STAGES } from '../cultivation/Cultivation.js';
 import { QUESTS } from '../game/Quests.js';
 import { compativel, equiparTecnica, removerTecnica } from '../game/Loadout.js';
+import { ESTACOES, RECEITAS, podeFabricar } from '../inventory/Crafting.js';
+import { countItem } from '../inventory/Inventory.js';
+import recipesData from '../data/recipes.json';
 
 const icon = (id) => `icons/${id}.png`;
 
@@ -53,7 +56,7 @@ function describe(item) {
   if (e.folego) partes.push('Restaura o fôlego');
   if (e.limparEstados) partes.push('Remove estados alterados');
   if (e.estabilidade) partes.push(`Estabilidade de ruptura +${e.estabilidade}`);
-  if (item.tipo === 'material') partes.push('Material de fabricação (profissões: fase 07)');
+  if (item.tipo === 'material') partes.push('Material de fabricação: use no Caldeirão de Alquimia ou na Forja, ou venda ao mercador');
   if (item.tipo === 'moeda') partes.push('Moeda de troca entre cultivadores');
   if (item.tipo === 'pergaminho') partes.push('Registro da técnica Corte de Qi, já aprendida');
   if (item.descricao) partes.push(item.descricao);
@@ -102,8 +105,9 @@ export class Menu {
     return this.el.classList.contains('aberto');
   }
 
-  open(tab) {
+  open(tab, ctx = null) {
     this.tab = tab;
+    this.ctx = ctx;
     this.selected = null;
     this.el.classList.add('aberto');
     this.game.menuOpen = true;
@@ -323,6 +327,61 @@ export class Menu {
     this.body.appendChild(wrap);
   }
 
+  // ---------------------------------------------------------------- Oficina (alquimia / forja)
+  render_oficina() {
+    const g = this.game;
+    const est = this.ctx?.estacao ?? 'alquimia';
+    const inv = g.state.inventario;
+    const wrap = this.h(`<div class="oficina"><h3><img src="${icon(ESTACOES[est].icone)}" alt="" style="width:36px;vertical-align:middle"> ${ESTACOES[est].nome}</h3>
+      <p class="dica">Os materiais saem da bolsa ao começar. Se você se mover ou for atingido antes de terminar, eles voltam inteiros.</p></div>`);
+    for (const [id, r] of Object.entries(RECEITAS)) {
+      if (r.estacao !== est) continue;
+      const [prod, qtd] = r.produto;
+      const pode = podeFabricar(inv, id).ok;
+      const insumos = r.insumos.map(([i, q]) => `<span class="${countItem(inv, i) < q ? 'falta' : ''}"><img src="${icon(ITEMS[i].icone)}" alt="">${countItem(inv, i)}/${q}</span>`).join('');
+      const row = this.h(`<div class="receita"><img src="${icon(ITEMS[prod].icone)}" alt=""><div class="info-rc"><b>${ITEMS[prod].nome} ×${qtd}</b><small>${describe(ITEMS[prod])}</small><div class="insumos">${insumos}<span>⏱ ${r.duracao}s</span></div></div></div>`);
+      const b = this.h(`<button class="btn-ouro" ${pode ? '' : 'disabled'}>Fabricar</button>`);
+      b.onclick = () => { this.close(); g.player.startCraft(id); };
+      row.appendChild(b);
+      wrap.appendChild(row);
+    }
+    this.body.appendChild(wrap);
+  }
+
+  // ---------------------------------------------------------------- Loja do mercador
+  render_loja() {
+    const g = this.game;
+    const inv = g.state.inventario;
+    const L = recipesData.loja;
+    const estoque = g.loja.estoque;
+    const wrap = this.h(`<div class="loja"><div class="saldo"><img src="${icon('item_pedras_espirituais')}" alt=""><b>${countItem(inv, 'item_pedras_espirituais')}</b> pedras espirituais</div>
+      <div class="colunas"><div class="comprar"><h3>Comprar</h3></div><div class="vender"><h3>Vender</h3></div></div>
+      <p class="dica">O mercador repõe o estoque aos poucos. Itens equipados não aparecem para venda.</p></div>`);
+    const compra = wrap.querySelector('.comprar');
+    for (const [id, [preco]] of Object.entries(L.estoque)) {
+      const qtd = estoque[id] ?? 0;
+      const row = this.h(`<div class="mercadoria"><img src="${icon(ITEMS[id].icone)}" alt=""><div><b>${ITEMS[id].nome}</b><small>${preco} pedras · estoque ${qtd}</small></div></div>`);
+      const b = this.h(`<button class="btn-ouro" ${qtd > 0 ? '' : 'disabled'}>Comprar</button>`);
+      b.onclick = () => { g.buy(id); this.refresh(); };
+      row.appendChild(b);
+      compra.appendChild(row);
+    }
+    const venda = wrap.querySelector('.vender');
+    let algum = false;
+    for (const p of inv.pilhas) {
+      const preco = L.venda[p.id];
+      if (!preco) continue;
+      algum = true;
+      const row = this.h(`<div class="mercadoria"><img src="${icon(ITEMS[p.id].icone)}" alt=""><div><b>${ITEMS[p.id].nome} ×${p.qtd}</b><small>${preco} pedras cada</small></div></div>`);
+      const b = this.h('<button class="btn-ouro">Vender 1</button>');
+      b.onclick = () => { g.sell(p.id); this.refresh(); };
+      row.appendChild(b);
+      venda.appendChild(row);
+    }
+    if (!algum) venda.appendChild(this.h('<p class="dica">Nada para vender. Colete ervas, minério e madeira.</p>'));
+    this.body.appendChild(wrap);
+  }
+
   // ---------------------------------------------------------------- Missões
   render_missoes() {
     const g = this.game;
@@ -364,7 +423,7 @@ export class Menu {
       ctx.restore();
     }
     const marks = [
-      ['mundo_templo', 0, 30, 'Pagode'], ['mundo_vila', -25, 15, 'Vila'], ['mundo_floresta', 30, -34, 'Floresta'],
+      ['mundo_templo', 0, 30, 'Pagode'], ['profissao_alquimia', -9, 22, 'Alquimia'], ['profissao_forja', -29, 14, 'Forja'], ['item_pedras_espirituais', -21, 14.5, 'Mercador'], ['mundo_mina', -32, -30, 'Penhasco'], ['mundo_vila', -25, 15, 'Vila'], ['mundo_floresta', 30, -34, 'Floresta'],
       ['mundo_chefe', ...g.arena.bossSpot, 'Lâmina Rubra'], ['mundo_ruina', 18, -14, 'Bandidos'], ['ui_seita', 0, 4, 'Pátio'],
     ];
     const pending = marks.length;

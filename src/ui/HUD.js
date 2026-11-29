@@ -187,6 +187,13 @@ export class HUD {
     this.runBtn = correr;
     r.appendChild(correr);
 
+    // Aviso de interação (toque para interagir) e barra de progresso de coleta/fabricação.
+    this.prompt = el('button', 'aviso-interacao', '<img alt=""><span></span><kbd>E</kbd>');
+    this.bindHold(this.prompt, 'interagir');
+    r.appendChild(this.prompt);
+    this.channel = el('div', 'barra-tarefa', '<span></span><div class="trilho"><div class="preenche"></div></div>');
+    r.appendChild(this.channel);
+
     this.toastBox = el('div', 'toasts');
     r.appendChild(this.toastBox);
     this.fpsBox = el('div', 'fps');
@@ -342,6 +349,19 @@ export class HUD {
 
     this.updateHotbar();
     this.updateActionButtons();
+    const it = g.interactTarget;
+    this.prompt.classList.toggle('visivel', !!it);
+    if (it && this.prompt.dataset.rotulo !== it.rotulo) {
+      this.prompt.dataset.rotulo = it.rotulo;
+      this.prompt.querySelector('span').textContent = it.rotulo;
+      this.prompt.querySelector('img').src = icon(it.icone);
+    }
+    const task = p.taskInfo;
+    this.channel.classList.toggle('visivel', !!task);
+    if (task) {
+      this.channel.querySelector('span').textContent = task.rotulo;
+      this.channel.querySelector('.preenche').style.transform = `scaleX(${Math.min(1, task.k)})`;
+    }
 
     // Quadro do alvo: travado > atingido recentemente > chefe em combate.
     this.targetT -= dt;
@@ -498,6 +518,19 @@ export class HUD {
     for (const d of g.dummies) {
       ctx.fillStyle = '#d4a23a';
       ctx.fillRect(tx(d.pos.x) - 2, tz(d.pos.z) - 2, 4, 4);
+    }
+    const corNo = { erva: '#7dff8a', minerio: '#7fe8ff', madeira: '#c08a4a' };
+    for (const n of g.village.nodes) {
+      if (!n.disponivel) continue;
+      ctx.fillStyle = corNo[n.coleta];
+      ctx.beginPath();
+      ctx.arc(tx(n.pos.x), tz(n.pos.z), 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const v of g.village.npcs) {
+      if (!v.rig.root.visible) continue;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(tx(v.pos.x) - 2.5, tz(v.pos.z) - 2.5, 5, 5);
     }
     for (const e of g.enemies) {
       if (!e.alive) continue;

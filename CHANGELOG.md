@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — Vila viva, profissões e comércio
+
+### Adicionado
+- **Coleta:** 19 pontos no mapa (ervas, veios de minério com chance de cristal, troncos espirituais) com animação própria (colher ajoelhado, picareta, machado). Os pontos somem ao coletar e renascem depois.
+- **Alquimia** (caldeirão ao lado do pagoda): pílulas de cura e de Qi, antídoto, elixir, pílula de ruptura e os três talismãs.
+- **Forja** (na vila): sabre, lança, Lâmina de Jade Celeste (arma nova), elmo, peitoral, luvas e botas.
+- Fabricação transacional: os materiais saem da bolsa ao começar, o produto entra ao terminar e, se você se mover, atacar ou for atingido, tudo volta. Com a mochila cheia, nada se perde.
+- **Mercador Wen:** compra e venda com pedras espirituais; estoque limitado que se repõe com o tempo.
+- **Aldeões** com rotina: andam pela vila de dia, a ferreira martela na forja, todos vão para casa à noite.
+- Botão de interagir (E) com aviso na tela e barra de progresso de coleta e fabricação. Pontos de coleta e aldeões no minimapa; oficinas e mercador no mapa.
+- Missões: Mãos da Terra, Aprendiz de Alquimista, O Primeiro Martelo e Pechincha.
+
 ## 0.6.0 — Golpes variados e treinamentos
 
 ### Adicionado

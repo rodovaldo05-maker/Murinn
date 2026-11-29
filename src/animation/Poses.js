@@ -564,3 +564,53 @@ export function fistPose(golpe, e, k = 0) {
     default: return posePunch(false, e);
   }
 }
+
+// ------------------------------------------------------------------------------------------------
+// Profissões: coleta e ofícios. t em segundos dentro da ação.
+
+/** Colher ervas: ajoelhado, mãos alternadas puxando as plantas. */
+export function poseColherErvas(t) {
+  const s = Math.sin(t * 6);
+  return {
+    spine: [0.45, 0, 0], chest: [0.35, 0, 0], head: [0.2, 0, 0],
+    uaL: [-0.9 - 0.25 * s, 0, 0.2], faL: [-0.4 - 0.3 * Math.max(0, s), 0, 0],
+    uaR: [-0.9 + 0.25 * s, 0, -0.2], faR: [-0.4 - 0.3 * Math.max(0, -s), 0, 0],
+    thL: [-1.6, 0, 0.15], shL: [2.3, 0, 0], thR: [-0.2, 0, -0.1], shR: [2.2, 0, 0], ftR: [-0.6, 0, 0],
+    drop: -0.55, punhoL: 0.7, punhoR: 0.7,
+  };
+}
+
+/** Golpe repetido de cima para baixo (picareta, martelo da forja). periodo em segundos. */
+export function poseMartelar(t, periodo = 0.7, baixo = false) {
+  const k = (t % periodo) / periodo;
+  const ergue = k < 0.6 ? ease.inOut(k / 0.6) : 1 - ease.in((k - 0.6) / 0.4);
+  return {
+    spine: [baixo ? 0.3 : 0.15, 0, 0], chest: [0.1 + 0.25 * (1 - ergue), -0.1, 0], head: [0.15, 0, 0],
+    uaR: [-0.6 - 2.1 * ergue, 0, -0.15], faR: [-0.3 - 1.0 * ergue, 0, 0],
+    uaL: [-0.6 - 1.9 * ergue, 0, 0.2], faL: [-0.4 - 0.9 * ergue, 0, 0],
+    thL: [-0.45, 0, 0.1], shL: [0.55, 0, 0], thR: [0.3, 0, -0.1], shR: [0.35, 0, 0],
+    drop: -0.12, punhoL: 1, punhoR: 1,
+  };
+}
+
+/** Cortar lenha: golpes laterais alternando o tronco. */
+export function poseMachadar(t) {
+  const k = (t % 0.8) / 0.8;
+  const e = k < 0.55 ? ease.inOut(k / 0.55) : 1 - ease.in((k - 0.55) / 0.45);
+  return {
+    pelvis: [0, 0.3 * e, 0], spine: [0.15, 0.35 * e - 0.2, 0], chest: [0.1, 0.5 * e - 0.4, 0],
+    uaR: [-1.4, 1.0 * e - 0.6, -0.3 - 0.5 * e], faR: [-0.3, 0, 0], uaL: [-1.3, 0.9 * e - 0.6, 0.1], faL: [-0.5, 0, 0],
+    thL: [-0.35, 0, 0.12], shL: [0.45, 0, 0], thR: [0.3, 0, -0.12], shR: [0.3, 0, 0], drop: -0.1, punhoL: 1, punhoR: 1,
+  };
+}
+
+/** Mexer o caldeirão: braços em círculo à frente, leve balanço do tronco. */
+export function poseMexer(t) {
+  const a = t * 3.2;
+  return {
+    spine: [0.2, Math.sin(a) * 0.12, 0], chest: [0.15, Math.sin(a) * 0.15, 0], head: [0.3, 0, 0],
+    uaR: [-1.1 + Math.sin(a) * 0.25, Math.cos(a) * 0.35, -0.2], faR: [-0.7 + Math.cos(a) * 0.2, 0, 0],
+    uaL: [-0.9 - Math.sin(a) * 0.15, -0.2, 0.25], faL: [-1.2, 0, 0],
+    thL: [-0.15, 0, 0.08], thR: [0.1, 0, -0.08], drop: -0.03, punhoR: 1, punhoL: 0.3,
+  };
+}
