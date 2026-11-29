@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2 — Combo do ataque básico
+
+### Corrigido
+- O ataque básico repetia sempre o primeiro golpe. Tocar durante a recuperação reiniciava o combo e toques durante o golpe eram descartados. Agora o toque é guardado e encadeia o próximo golpe: espada (horizontal → revés → ascendente → descendente → estocada) e punhos (jab → direto → cotovelada → chute baixo → gancho → chute alto).
+- Segurar o botão de ataque continua o combo sozinho.
+- Teste automático `tests/e2e/combo.mjs` cobre toques rápidos, lentos, botão segurado e punhos.
+
 ## 0.8.1 — Correção do menu no celular
 
 ### Corrigido

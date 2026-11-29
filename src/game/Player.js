@@ -260,6 +260,8 @@ export class Player extends Actor {
     const botoes = this.botoes;
     if (input.consume('sacar')) this.toggleSacar();
     this.useHotbarInputs(input, false);
+    // Toque durante o preparo/impacto do golpe: guarda para encadear o próximo do combo.
+    if (this.state === 'ataque' && this.attack && this.attack.phase !== 'recuperacao' && input.consume('atacar')) this.attack.queued = true;
     if (!this.busy || this.canCancel()) {
       if (input.consume('esquivar')) {
         // Técnica de esquiva equipada (ex.: Estocada Relâmpago) substitui a esquiva comum.
@@ -431,7 +433,10 @@ export class Player extends Actor {
       return;
     }
     const COMBO = this.armed ? COMBO_ARMA : this.postura === 'punhos' ? COMBO_MAOS : COMBO_NADA;
-    const idx = this.comboWindow > 0 ? (this.comboIdx + 1) % COMBO.length : 0;
+    // Continua o combo se ainda está atacando (toque na recuperação) ou logo depois de terminar.
+    const continuando = this.state === 'ataque' || this.comboWindow > 0;
+    const idx = continuando ? (this.comboIdx + 1) % COMBO.length : 0;
+    this.comboWindow = 0;
     this.comboIdx = idx;
     const lock = this.game.cameraRig.lockTarget ?? this.game.autoTarget(4);
     if (lock) this.yaw = Math.atan2(lock.x - this.pos.x, lock.z - this.pos.z);
@@ -485,8 +490,8 @@ export class Player extends Actor {
       }
     }
     if (a.phase === 'recuperacao') {
-      if (a.queued && a.t >= d.recuperacao * 0.3) {
-        this.comboWindow = 1;
+      // Toque guardado ou botão mantido pressionado: encadeia o próximo golpe do combo.
+      if ((a.queued || this.game.input.isHeld('atacar')) && a.t >= d.recuperacao * 0.3) {
         this.startAttack();
         return;
       }
