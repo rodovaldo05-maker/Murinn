@@ -1,5 +1,5 @@
 {
-  "versao": "0.10.0",
+  "versao": "0.11.0",
   "atualizado": "2026-11-30",
   "observacao": "Versão de teste pedida pelo usuário: fatia jogável que antecipa partes das fases 01, 02, 03, 04, 08 e 10. Nenhuma fase está 'accepted' sem os critérios completos do Projeto Mestre.",
   "fases": [
@@ -44,11 +44,12 @@
         "Estados preparo/ativo/recuperação",
         "Dano único por ataque e alvo (testado com 1000 ataques)",
         "Defesa, esquiva, combo, técnicas, projéteis, estados alterados",
-        "IA de inimigos e chefe com telegraph"
+        "IA de inimigos e chefe com telegraph",
+        "Escolas de combate: 3 estilos de punho só físicos, estilo próprio por arma (espada, sabre, lança) e Selo de Mão para técnicas místicas e elementais",
+        "Agarrão, investidas com salto e impacto, atordoamento"
       ],
       "pendente": [
         "Aparo com janela perfeita",
-        "Agarrão",
         "Choque de técnicas",
         "Criador de técnicas",
         "Combate montado"
@@ -163,7 +164,7 @@
   "testes": {
     "unidade": {
       "comando": "npm test",
-      "resultado": "29/29 aprovados"
+      "resultado": "32/32 aprovados"
     },
     "navegador": {
       "comando": "node tests/e2e/jogar.mjs",

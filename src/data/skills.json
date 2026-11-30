@@ -17,24 +17,8 @@
       "perfura": true,
       "cor": "#7fe8ff",
       "estilo": "espada",
-      "categoria": "ataque"
-    },
-    "palma_flamejante": {
-      "nome": "Palma Flamejante",
-      "icone": "elemento_fogo",
-      "elemento": "fogo",
-      "custoQi": 25,
-      "recarga": 6.0,
-      "preparo": 0.3,
-      "recuperacao": 0.35,
-      "tipo": "area_frontal",
-      "dano": 34,
-      "raio": 3.2,
-      "distancia": 2.2,
-      "estado": "queimadura",
-      "cor": "#ff7a2a",
-      "estilo": "punho",
-      "categoria": "ataque"
+      "categoria": "ataque",
+      "anim": "corte_qi"
     },
     "lancas_gelo": {
       "nome": "Lanças de Gelo",
@@ -53,8 +37,9 @@
       "raio": 0.45,
       "estado": "congelamento",
       "cor": "#bfefff",
-      "estilo": "geral",
-      "categoria": "ataque"
+      "estilo": "selo",
+      "categoria": "ataque",
+      "anim": "selo"
     },
     "vortice_sombrio": {
       "nome": "Vórtice Sombrio",
@@ -72,8 +57,9 @@
       "intervalo": 0.4,
       "puxao": 4.5,
       "cor": "#9b5cff",
-      "estilo": "geral",
-      "categoria": "ataque"
+      "estilo": "selo",
+      "categoria": "ataque",
+      "anim": "selo"
     },
     "lotus_cura": {
       "nome": "Lótus Restauradora",
@@ -86,8 +72,9 @@
       "tipo": "cura",
       "cura": 38,
       "cor": "#9dff8a",
-      "estilo": "geral",
-      "categoria": "suporte"
+      "estilo": "selo",
+      "categoria": "suporte",
+      "anim": "selo"
     },
     "passo_vazio": {
       "nome": "Passo do Vazio",
@@ -100,8 +87,9 @@
       "tipo": "voo",
       "custoSalto": 4,
       "cor": "#9b5cff",
-      "estilo": "geral",
-      "categoria": "mobilidade"
+      "estilo": "selo",
+      "categoria": "mobilidade",
+      "anim": "selo"
     },
     "giro_lamina": {
       "nome": "Giro da Lâmina",
@@ -117,12 +105,13 @@
       "dano": 26,
       "raio": 2.9,
       "giro": true,
-      "cor": "#e8f6ff"
+      "cor": "#e8f6ff",
+      "anim": "giro_lamina"
     },
     "estocada_relampago": {
       "nome": "Estocada Relâmpago",
       "icone": "tecnica_estocada",
-      "elemento": "raio",
+      "elemento": "neutro",
       "estilo": "espada",
       "categoria": "esquiva",
       "custoQi": 12,
@@ -133,7 +122,8 @@
       "distancia": 7,
       "duracao": 0.24,
       "dano": 28,
-      "cor": "#ffe45a"
+      "cor": "#ffe45a",
+      "anim": "estocada"
     },
     "espelho_lamina": {
       "nome": "Espelho da Lâmina",
@@ -148,29 +138,13 @@
       "tipo": "aparo",
       "janela": 0.35,
       "dano": 22,
-      "cor": "#bfe6ff"
-    },
-    "punhos_dragao": {
-      "nome": "Punhos do Dragão",
-      "icone": "tecnica_soco",
-      "elemento": "fogo",
-      "estilo": "punho",
-      "categoria": "ataque",
-      "custoQi": 20,
-      "recarga": 7.0,
-      "preparo": 0.1,
-      "recuperacao": 0.95,
-      "tipo": "rajada",
-      "golpes": 8,
-      "intervalo": 0.11,
-      "dano": 7,
-      "alcance": 2.3,
-      "cor": "#ffd27a"
+      "cor": "#bfe6ff",
+      "anim": "aparo"
     },
     "chute_tornado": {
       "nome": "Chute Tornado",
       "icone": "tecnica_chute",
-      "elemento": "vento",
+      "elemento": "fisico",
       "estilo": "punho",
       "categoria": "ataque",
       "custoQi": 16,
@@ -182,12 +156,16 @@
       "raio": 2.6,
       "giro": true,
       "chute": true,
-      "cor": "#9dff8a"
+      "cor": "#f2efe6",
+      "estilos": [
+        "garca"
+      ],
+      "anim": "giro_chute"
     },
     "pele_bronze": {
-      "nome": "Pele de Bronze",
+      "nome": "Corpo de Bronze",
       "icone": "atributo_resistencia",
-      "elemento": "terra",
+      "elemento": "fisico",
       "estilo": "punho",
       "categoria": "defesa",
       "custoQi": 20,
@@ -197,7 +175,626 @@
       "tipo": "escudo",
       "duracao": 3.5,
       "reducao": 0.75,
-      "cor": "#d8a24a"
+      "cor": "#d8a24a",
+      "estilos": [
+        "urso",
+        "tigre"
+      ]
+    },
+    "selo_chama": {
+      "nome": "Selo da Chama",
+      "icone": "elemento_fogo",
+      "elemento": "fogo",
+      "custoQi": 25,
+      "recarga": 6.0,
+      "preparo": 0.3,
+      "recuperacao": 0.35,
+      "tipo": "area_frontal",
+      "dano": 34,
+      "raio": 3.2,
+      "distancia": 2.2,
+      "estado": "queimadura",
+      "cor": "#ff7a2a",
+      "estilo": "selo",
+      "categoria": "ataque",
+      "anim": "selo"
+    },
+    "cem_punhos": {
+      "nome": "Cem Punhos do Tigre",
+      "icone": "tecnica_soco",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "tigre"
+      ],
+      "categoria": "ataque",
+      "custoQi": 14,
+      "recarga": 6.0,
+      "preparo": 0.1,
+      "recuperacao": 0.9,
+      "tipo": "rajada",
+      "golpes": 8,
+      "intervalo": 0.1,
+      "dano": 6,
+      "alcance": 2.0,
+      "cor": "#f2efe6",
+      "anim": "rajada_punhos"
+    },
+    "ombrada_tigre": {
+      "nome": "Ombrada do Tigre",
+      "icone": "tecnica_projecao",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "tigre",
+        "urso"
+      ],
+      "categoria": "ataque",
+      "custoQi": 10,
+      "recarga": 4.0,
+      "preparo": 0.12,
+      "recuperacao": 0.25,
+      "tipo": "investida",
+      "distancia": 5,
+      "duracao": 0.26,
+      "dano": 20,
+      "empurrao": 9,
+      "cor": "#f2efe6",
+      "anim": "ombrada"
+    },
+    "garra_tigre": {
+      "nome": "Garra Rasgante",
+      "icone": "tecnica_palma",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "tigre"
+      ],
+      "categoria": "ataque",
+      "custoQi": 12,
+      "recarga": 5.0,
+      "preparo": 0.22,
+      "recuperacao": 0.3,
+      "tipo": "area_frontal",
+      "dano": 26,
+      "raio": 2.0,
+      "distancia": 1.6,
+      "cor": "#f2efe6",
+      "anim": "garra",
+      "fisico": true
+    },
+    "passo_tigre": {
+      "nome": "Passo do Tigre",
+      "icone": "treino_corrida",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "tigre"
+      ],
+      "categoria": "esquiva",
+      "custoQi": 4,
+      "recarga": 1.6,
+      "preparo": 0.04,
+      "recuperacao": 0.12,
+      "tipo": "investida",
+      "distancia": 5,
+      "duracao": 0.2,
+      "dano": 8,
+      "cor": "#f2efe6",
+      "anim": "passo_baixo"
+    },
+    "guarda_ferro": {
+      "nome": "Guarda de Antebraço",
+      "icone": "tecnica_aparo",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "tigre",
+        "garca"
+      ],
+      "categoria": "defesa",
+      "custoQi": 6,
+      "recarga": 2.2,
+      "preparo": 0,
+      "recuperacao": 0,
+      "tipo": "aparo",
+      "janela": 0.35,
+      "dano": 20,
+      "cor": "#f2efe6",
+      "anim": "aparo_punho"
+    },
+    "rasteira_lua": {
+      "nome": "Rasteira da Lua Crescente",
+      "icone": "tecnica_chute",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "garca"
+      ],
+      "categoria": "ataque",
+      "custoQi": 12,
+      "recarga": 5.0,
+      "preparo": 0.15,
+      "recuperacao": 0.35,
+      "tipo": "area_circular",
+      "dano": 18,
+      "raio": 2.5,
+      "estado": "atordoamento",
+      "baixo": true,
+      "cor": "#f2efe6",
+      "anim": "rasteira"
+    },
+    "joelhada_voadora": {
+      "nome": "Joelhada Voadora",
+      "icone": "tecnica_contra_ataque",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "garca"
+      ],
+      "categoria": "ataque",
+      "custoQi": 12,
+      "recarga": 4.5,
+      "preparo": 0.12,
+      "recuperacao": 0.25,
+      "tipo": "investida",
+      "distancia": 6,
+      "duracao": 0.34,
+      "dano": 26,
+      "empurrao": 7,
+      "salto": true,
+      "cor": "#f2efe6",
+      "anim": "joelhada_voadora"
+    },
+    "chute_machado": {
+      "nome": "Chute do Machado",
+      "icone": "tecnica_chute",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "garca"
+      ],
+      "categoria": "ataque",
+      "custoQi": 14,
+      "recarga": 6.0,
+      "preparo": 0.32,
+      "recuperacao": 0.3,
+      "tipo": "area_frontal",
+      "dano": 32,
+      "raio": 1.7,
+      "distancia": 1.5,
+      "estado": "atordoamento",
+      "cor": "#f2efe6",
+      "anim": "chute_machado",
+      "fisico": true
+    },
+    "salto_garca": {
+      "nome": "Salto da Garça",
+      "icone": "treino_corrida",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "garca"
+      ],
+      "categoria": "esquiva",
+      "custoQi": 4,
+      "recarga": 1.6,
+      "preparo": 0.04,
+      "recuperacao": 0.15,
+      "tipo": "investida",
+      "distancia": 6,
+      "duracao": 0.32,
+      "dano": 0,
+      "salto": true,
+      "cor": "#f2efe6",
+      "anim": "salto"
+    },
+    "agarrao_urso": {
+      "nome": "Agarrão e Projeção",
+      "icone": "tecnica_agarramento",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "urso"
+      ],
+      "categoria": "ataque",
+      "custoQi": 12,
+      "recarga": 5.0,
+      "preparo": 0.2,
+      "recuperacao": 0.55,
+      "tipo": "agarrao",
+      "alcance": 1.9,
+      "dano": 30,
+      "arremesso": 9,
+      "estado": "atordoamento",
+      "cor": "#f2efe6",
+      "anim": "agarrao"
+    },
+    "pisao_sismico": {
+      "nome": "Pisão Sísmico",
+      "icone": "tecnica_projecao",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "urso"
+      ],
+      "categoria": "ataque",
+      "custoQi": 16,
+      "recarga": 7.0,
+      "preparo": 0.38,
+      "recuperacao": 0.35,
+      "tipo": "area_circular",
+      "dano": 24,
+      "raio": 3.4,
+      "estado": "atordoamento",
+      "baixo": true,
+      "tremor": true,
+      "cor": "#c9b28a",
+      "anim": "pisao"
+    },
+    "investida_touro": {
+      "nome": "Investida do Touro",
+      "icone": "tecnica_projecao",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "urso"
+      ],
+      "categoria": "esquiva",
+      "custoQi": 6,
+      "recarga": 2.5,
+      "preparo": 0.08,
+      "recuperacao": 0.25,
+      "tipo": "investida",
+      "distancia": 6,
+      "duracao": 0.3,
+      "dano": 14,
+      "empurrao": 10,
+      "cor": "#f2efe6",
+      "anim": "ombrada"
+    },
+    "cabecada": {
+      "nome": "Cabeçada de Ferro",
+      "icone": "atributo_resistencia",
+      "elemento": "fisico",
+      "estilo": "punho",
+      "estilos": [
+        "urso"
+      ],
+      "categoria": "ataque",
+      "custoQi": 8,
+      "recarga": 4.0,
+      "preparo": 0.2,
+      "recuperacao": 0.3,
+      "tipo": "area_frontal",
+      "dano": 20,
+      "raio": 1.3,
+      "distancia": 1.0,
+      "estado": "atordoamento",
+      "cor": "#f2efe6",
+      "anim": "cabecada",
+      "fisico": true
+    },
+    "mil_estocadas": {
+      "nome": "Mil Estocadas",
+      "icone": "tecnica_estocada",
+      "elemento": "neutro",
+      "estilo": "espada",
+      "categoria": "ataque",
+      "custoQi": 16,
+      "recarga": 6.0,
+      "preparo": 0.1,
+      "recuperacao": 0.5,
+      "tipo": "rajada",
+      "golpes": 7,
+      "intervalo": 0.09,
+      "dano": 7,
+      "alcance": 2.4,
+      "cor": "#e8f6ff",
+      "anim": "rajada_espada"
+    },
+    "corte_ceu": {
+      "nome": "Corte que Parte o Céu",
+      "icone": "tecnica_corte",
+      "elemento": "neutro",
+      "estilo": "espada",
+      "categoria": "ataque",
+      "custoQi": 26,
+      "recarga": 9.0,
+      "preparo": 0.4,
+      "recuperacao": 0.35,
+      "tipo": "projetil",
+      "forma": "vertical",
+      "dano": 42,
+      "velocidade": 22,
+      "alcance": 16,
+      "raio": 1.0,
+      "perfura": true,
+      "cor": "#bfe6ff",
+      "anim": "corte_ceu"
+    },
+    "lua_crescente": {
+      "nome": "Lua Crescente",
+      "icone": "tecnica_corte",
+      "elemento": "neutro",
+      "estilo": "sabre",
+      "categoria": "ataque",
+      "custoQi": 18,
+      "recarga": 4.0,
+      "preparo": 0.2,
+      "recuperacao": 0.3,
+      "tipo": "leque",
+      "quantidade": 3,
+      "abertura": 0.28,
+      "dano": 16,
+      "velocidade": 16,
+      "alcance": 11,
+      "raio": 0.8,
+      "perfura": true,
+      "forma": "crescente",
+      "cor": "#ffe1a8",
+      "anim": "corte_qi"
+    },
+    "tornado_laminas": {
+      "nome": "Tornado de Lâminas",
+      "icone": "tecnica_giro",
+      "elemento": "neutro",
+      "estilo": "sabre",
+      "categoria": "ataque",
+      "custoQi": 22,
+      "recarga": 7.0,
+      "preparo": 0.12,
+      "recuperacao": 1.0,
+      "tipo": "rajada",
+      "golpes": 4,
+      "intervalo": 0.22,
+      "dano": 12,
+      "alcance": 2.8,
+      "circular": true,
+      "cor": "#ffe1a8",
+      "anim": "tornado"
+    },
+    "parte_montanha": {
+      "nome": "Corte Parte-Montanha",
+      "icone": "tecnica_corte",
+      "elemento": "neutro",
+      "estilo": "sabre",
+      "categoria": "ataque",
+      "custoQi": 20,
+      "recarga": 7.0,
+      "preparo": 0.08,
+      "recuperacao": 0.35,
+      "tipo": "investida",
+      "distancia": 5,
+      "duracao": 0.38,
+      "dano": 10,
+      "salto": true,
+      "impacto": {
+        "raio": 2.6,
+        "dano": 34,
+        "distancia": 1.2
+      },
+      "estado": "atordoamento",
+      "cor": "#ffe1a8",
+      "anim": "salto_impacto"
+    },
+    "saque_relampago": {
+      "nome": "Saque Relâmpago",
+      "icone": "tecnica_estocada",
+      "elemento": "neutro",
+      "estilo": "sabre",
+      "categoria": "esquiva",
+      "custoQi": 10,
+      "recarga": 3.0,
+      "preparo": 0.06,
+      "recuperacao": 0.22,
+      "tipo": "investida",
+      "distancia": 7,
+      "duracao": 0.2,
+      "dano": 24,
+      "cor": "#ffe1a8",
+      "anim": "saque"
+    },
+    "dorso_sabre": {
+      "nome": "Bloqueio do Dorso",
+      "icone": "tecnica_aparo",
+      "elemento": "neutro",
+      "estilo": "sabre",
+      "categoria": "defesa",
+      "custoQi": 8,
+      "recarga": 2.5,
+      "preparo": 0,
+      "recuperacao": 0,
+      "tipo": "aparo",
+      "janela": 0.32,
+      "dano": 26,
+      "cor": "#ffe1a8",
+      "anim": "aparo"
+    },
+    "chuva_estocadas": {
+      "nome": "Chuva de Estocadas",
+      "icone": "tecnica_estocada",
+      "elemento": "neutro",
+      "estilo": "lanca",
+      "categoria": "ataque",
+      "custoQi": 16,
+      "recarga": 6.0,
+      "preparo": 0.1,
+      "recuperacao": 0.5,
+      "tipo": "rajada",
+      "golpes": 6,
+      "intervalo": 0.1,
+      "dano": 8,
+      "alcance": 3.2,
+      "cor": "#ffd0c0",
+      "anim": "rajada_lanca"
+    },
+    "varredura_dragao": {
+      "nome": "Varredura do Dragão",
+      "icone": "tecnica_giro",
+      "elemento": "neutro",
+      "estilo": "lanca",
+      "categoria": "ataque",
+      "custoQi": 18,
+      "recarga": 5.0,
+      "preparo": 0.18,
+      "recuperacao": 0.35,
+      "tipo": "area_circular",
+      "giro": true,
+      "dano": 24,
+      "raio": 3.6,
+      "baixo": true,
+      "estado": "atordoamento",
+      "cor": "#ffd0c0",
+      "anim": "varredura"
+    },
+    "lanca_cometa": {
+      "nome": "Lança Cometa",
+      "icone": "arma_lanca",
+      "elemento": "neutro",
+      "estilo": "lanca",
+      "categoria": "ataque",
+      "custoQi": 22,
+      "recarga": 6.0,
+      "preparo": 0.3,
+      "recuperacao": 0.3,
+      "tipo": "projetil",
+      "forma": "lanca",
+      "dano": 36,
+      "velocidade": 26,
+      "alcance": 18,
+      "raio": 0.6,
+      "perfura": true,
+      "cor": "#ff8a6a",
+      "anim": "arremesso_lanca"
+    },
+    "investida_serpente": {
+      "nome": "Investida da Serpente",
+      "icone": "tecnica_estocada",
+      "elemento": "neutro",
+      "estilo": "lanca",
+      "categoria": "esquiva",
+      "custoQi": 10,
+      "recarga": 3.0,
+      "preparo": 0.08,
+      "recuperacao": 0.22,
+      "tipo": "investida",
+      "distancia": 8,
+      "duracao": 0.26,
+      "dano": 26,
+      "cor": "#ffd0c0",
+      "anim": "serpente"
+    },
+    "roda_haste": {
+      "nome": "Roda da Haste",
+      "icone": "tecnica_giro",
+      "elemento": "neutro",
+      "estilo": "lanca",
+      "categoria": "defesa",
+      "custoQi": 12,
+      "recarga": 6.0,
+      "preparo": 0,
+      "recuperacao": 0,
+      "tipo": "escudo",
+      "duracao": 2.0,
+      "reducao": 0.7,
+      "cor": "#ffd0c0",
+      "anim": "roda_haste"
+    },
+    "esfera_ki": {
+      "nome": "Esfera de Ki Concentrado",
+      "icone": "atributo_qi",
+      "elemento": "neutro",
+      "estilo": "selo",
+      "categoria": "ataque",
+      "custoQi": 16,
+      "recarga": 3.0,
+      "preparo": 0.35,
+      "recuperacao": 0.25,
+      "tipo": "projetil",
+      "forma": "esfera",
+      "dano": 30,
+      "velocidade": 15,
+      "alcance": 16,
+      "raio": 0.9,
+      "perfura": false,
+      "explosao": 2.2,
+      "cor": "#7fe8ff",
+      "anim": "selo"
+    },
+    "lanca_trovao": {
+      "nome": "Lança do Trovão",
+      "icone": "elemento_raio",
+      "elemento": "raio",
+      "estilo": "selo",
+      "categoria": "ataque",
+      "custoQi": 20,
+      "recarga": 5.0,
+      "preparo": 0.25,
+      "recuperacao": 0.25,
+      "tipo": "projetil",
+      "forma": "raio",
+      "dano": 26,
+      "velocidade": 34,
+      "alcance": 18,
+      "raio": 0.5,
+      "perfura": true,
+      "estado": "atordoamento",
+      "cor": "#ffe45a",
+      "anim": "selo"
+    },
+    "lamina_vento": {
+      "nome": "Lâminas de Vento",
+      "icone": "elemento_vento",
+      "elemento": "vento",
+      "estilo": "selo",
+      "categoria": "ataque",
+      "custoQi": 18,
+      "recarga": 4.5,
+      "preparo": 0.2,
+      "recuperacao": 0.3,
+      "tipo": "leque",
+      "quantidade": 5,
+      "abertura": 0.22,
+      "dano": 10,
+      "velocidade": 18,
+      "alcance": 10,
+      "raio": 0.55,
+      "perfura": true,
+      "forma": "crescente",
+      "cor": "#9dff8a",
+      "anim": "selo"
+    },
+    "escudo_terra": {
+      "nome": "Selo da Muralha de Terra",
+      "icone": "elemento_terra",
+      "elemento": "terra",
+      "estilo": "selo",
+      "categoria": "defesa",
+      "custoQi": 16,
+      "recarga": 8.0,
+      "preparo": 0,
+      "recuperacao": 0,
+      "tipo": "escudo",
+      "duracao": 3.0,
+      "reducao": 0.7,
+      "cor": "#c9a26a",
+      "anim": "selo"
+    },
+    "piscar_vazio": {
+      "nome": "Passo Encurtado",
+      "icone": "talisma_teleporte",
+      "elemento": "espaco",
+      "estilo": "selo",
+      "categoria": "esquiva",
+      "custoQi": 10,
+      "recarga": 2.0,
+      "preparo": 0.08,
+      "recuperacao": 0.12,
+      "tipo": "teleporte",
+      "distancia": 7,
+      "cor": "#9b5cff",
+      "anim": "selo"
     }
   },
   "estados": {
@@ -212,6 +809,11 @@
       "icone": "estado_congelamento",
       "duracao": 2.5,
       "lentidao": 0.5
+    },
+    "atordoamento": {
+      "nome": "Atordoamento",
+      "icone": "estado_atordoamento",
+      "duracao": 1.1
     }
   },
   "ataqueBasico": {
@@ -357,28 +959,6 @@
       }
     ]
   },
-  "conjuntosIniciais": {
-    "espada": {
-      "slots": [
-        "corte_qi",
-        "giro_lamina",
-        "lancas_gelo",
-        "passo_vazio"
-      ],
-      "defesa": "espelho_lamina",
-      "esquiva": "estocada_relampago"
-    },
-    "punhos": {
-      "slots": [
-        "palma_flamejante",
-        "punhos_dragao",
-        "chute_tornado",
-        "lotus_cura"
-      ],
-      "defesa": "pele_bronze",
-      "esquiva": null
-    }
-  },
   "acoesBasicas": [
     {
       "id": "acao_meditar",
@@ -452,6 +1032,551 @@
       "folego": 8,
       "progresso": 2.4,
       "evento": "kata"
+    }
+  },
+  "estilos": {
+    "punhos": {
+      "tigre": {
+        "nome": "Punho do Tigre Negro",
+        "icone": "tecnica_soco",
+        "descricao": "Socos rápidos, cotoveladas e ombradas. Pressão constante a curta distância.",
+        "combo": [
+          {
+            "golpe": "jab",
+            "preparo": 0.07,
+            "ativo": 0.08,
+            "recuperacao": 0.16,
+            "dano": 7,
+            "alcance": 1.6,
+            "arco": 1.5
+          },
+          {
+            "golpe": "direto",
+            "preparo": 0.09,
+            "ativo": 0.09,
+            "recuperacao": 0.18,
+            "dano": 9,
+            "alcance": 1.65,
+            "arco": 1.5
+          },
+          {
+            "golpe": "cotovelada",
+            "preparo": 0.09,
+            "ativo": 0.09,
+            "recuperacao": 0.2,
+            "dano": 10,
+            "alcance": 1.3,
+            "arco": 1.9
+          },
+          {
+            "golpe": "gancho",
+            "preparo": 0.11,
+            "ativo": 0.1,
+            "recuperacao": 0.24,
+            "dano": 12,
+            "alcance": 1.5,
+            "arco": 1.4,
+            "lancar": 3
+          },
+          {
+            "golpe": "ombrada",
+            "preparo": 0.13,
+            "ativo": 0.12,
+            "recuperacao": 0.34,
+            "dano": 17,
+            "alcance": 1.7,
+            "arco": 1.6,
+            "empurrao": 8,
+            "passo": 6
+          }
+        ],
+        "conjunto": {
+          "slots": [
+            "cem_punhos",
+            "ombrada_tigre",
+            "garra_tigre",
+            null
+          ],
+          "defesa": "guarda_ferro",
+          "esquiva": "passo_tigre"
+        }
+      },
+      "garca": {
+        "nome": "Perna da Garça",
+        "icone": "tecnica_chute",
+        "descricao": "Chutes longos, rasteiras e saltos. Alcance maior, golpes que derrubam.",
+        "combo": [
+          {
+            "golpe": "chute_baixo",
+            "preparo": 0.12,
+            "ativo": 0.1,
+            "recuperacao": 0.22,
+            "dano": 9,
+            "alcance": 1.9,
+            "arco": 1.4
+          },
+          {
+            "golpe": "chute_frontal",
+            "preparo": 0.12,
+            "ativo": 0.1,
+            "recuperacao": 0.24,
+            "dano": 10,
+            "alcance": 2.0,
+            "arco": 1.2,
+            "empurrao": 4
+          },
+          {
+            "golpe": "chute_alto",
+            "preparo": 0.15,
+            "ativo": 0.12,
+            "recuperacao": 0.3,
+            "dano": 13,
+            "alcance": 2.1,
+            "arco": 2.4
+          },
+          {
+            "golpe": "rasteira",
+            "preparo": 0.14,
+            "ativo": 0.14,
+            "recuperacao": 0.3,
+            "dano": 12,
+            "alcance": 2.0,
+            "arco": 6.28,
+            "estado": "atordoamento"
+          },
+          {
+            "golpe": "chute_giratorio",
+            "preparo": 0.18,
+            "ativo": 0.14,
+            "recuperacao": 0.36,
+            "dano": 19,
+            "alcance": 2.2,
+            "arco": 2.0,
+            "empurrao": 8
+          }
+        ],
+        "conjunto": {
+          "slots": [
+            "chute_tornado",
+            "rasteira_lua",
+            "joelhada_voadora",
+            "chute_machado"
+          ],
+          "defesa": "guarda_ferro",
+          "esquiva": "salto_garca"
+        }
+      },
+      "urso": {
+        "nome": "Garra do Urso",
+        "icone": "tecnica_agarramento",
+        "descricao": "Força bruta: empurrões, joelhadas, pisões e agarrões que arremessam.",
+        "combo": [
+          {
+            "golpe": "empurrao",
+            "preparo": 0.12,
+            "ativo": 0.1,
+            "recuperacao": 0.24,
+            "dano": 9,
+            "alcance": 1.6,
+            "arco": 1.6,
+            "empurrao": 5
+          },
+          {
+            "golpe": "joelhada",
+            "preparo": 0.1,
+            "ativo": 0.1,
+            "recuperacao": 0.22,
+            "dano": 11,
+            "alcance": 1.3,
+            "arco": 1.6
+          },
+          {
+            "golpe": "cotovelada_desc",
+            "preparo": 0.16,
+            "ativo": 0.1,
+            "recuperacao": 0.26,
+            "dano": 13,
+            "alcance": 1.4,
+            "arco": 1.4
+          },
+          {
+            "golpe": "pisao",
+            "preparo": 0.2,
+            "ativo": 0.1,
+            "recuperacao": 0.3,
+            "dano": 15,
+            "alcance": 2.0,
+            "arco": 6.28,
+            "estado": "atordoamento",
+            "tremor": true
+          },
+          {
+            "golpe": "projecao",
+            "preparo": 0.18,
+            "ativo": 0.14,
+            "recuperacao": 0.4,
+            "dano": 20,
+            "alcance": 1.5,
+            "arco": 1.4,
+            "arremesso": 8
+          }
+        ],
+        "conjunto": {
+          "slots": [
+            "agarrao_urso",
+            "pisao_sismico",
+            "cabecada",
+            "ombrada_tigre"
+          ],
+          "defesa": "pele_bronze",
+          "esquiva": "investida_touro"
+        }
+      }
+    },
+    "armas": {
+      "espada": {
+        "nome": "Espada da Nuvem Fluida",
+        "icone": "arma_espada_reta",
+        "descricao": "Cortes precisos em todas as direções e estocadas; Qi de espada à distância.",
+        "combo": [
+          {
+            "golpe": "horizontal",
+            "preparo": 0.11,
+            "ativo": 0.11,
+            "recuperacao": 0.22,
+            "dano": 10,
+            "alcance": 1.9,
+            "arco": 2.0,
+            "vfx": {
+              "inclinacao": -0.15,
+              "sentido": -1,
+              "arco": 2.4,
+              "altura": 1.15
+            }
+          },
+          {
+            "golpe": "reverso",
+            "preparo": 0.09,
+            "ativo": 0.11,
+            "recuperacao": 0.22,
+            "dano": 11,
+            "alcance": 1.9,
+            "arco": 2.0,
+            "vfx": {
+              "inclinacao": 0.25,
+              "sentido": 1,
+              "arco": 2.4,
+              "altura": 1.2
+            }
+          },
+          {
+            "golpe": "ascendente",
+            "preparo": 0.13,
+            "ativo": 0.12,
+            "recuperacao": 0.26,
+            "dano": 13,
+            "alcance": 1.9,
+            "arco": 1.4,
+            "lancar": 3,
+            "vfx": {
+              "inclinacao": 1.221,
+              "sentido": 1,
+              "arco": 2.3,
+              "altura": 1.0
+            }
+          },
+          {
+            "golpe": "descendente",
+            "preparo": 0.18,
+            "ativo": 0.12,
+            "recuperacao": 0.3,
+            "dano": 17,
+            "alcance": 2.0,
+            "arco": 1.2,
+            "vfx": {
+              "inclinacao": -1.371,
+              "sentido": 1,
+              "arco": 2.2,
+              "altura": 1.25
+            }
+          },
+          {
+            "golpe": "estocada",
+            "preparo": 0.16,
+            "ativo": 0.14,
+            "recuperacao": 0.4,
+            "dano": 22,
+            "alcance": 2.3,
+            "arco": 1.0,
+            "empurrao": 7,
+            "vfx": {
+              "inclinacao": 0,
+              "sentido": 1,
+              "arco": 0.4,
+              "altura": 1.2
+            }
+          }
+        ],
+        "conjunto": {
+          "slots": [
+            "corte_qi",
+            "giro_lamina",
+            "mil_estocadas",
+            "corte_ceu"
+          ],
+          "defesa": "espelho_lamina",
+          "esquiva": "estocada_relampago"
+        }
+      },
+      "sabre": {
+        "nome": "Sabre do Vento Norte",
+        "icone": "arma_sabre",
+        "descricao": "Arcos largos e pesados, giros e golpes que esmagam de cima.",
+        "combo": [
+          {
+            "golpe": "sb_diagonal",
+            "preparo": 0.14,
+            "ativo": 0.12,
+            "recuperacao": 0.26,
+            "dano": 13,
+            "alcance": 2.0,
+            "arco": 2.4,
+            "vfx": {
+              "inclinacao": -0.8,
+              "sentido": -1,
+              "arco": 2.6,
+              "altura": 1.3
+            }
+          },
+          {
+            "golpe": "sb_baixo",
+            "preparo": 0.12,
+            "ativo": 0.12,
+            "recuperacao": 0.26,
+            "dano": 13,
+            "alcance": 2.0,
+            "arco": 2.2,
+            "vfx": {
+              "inclinacao": 0.9,
+              "sentido": 1,
+              "arco": 2.6,
+              "altura": 0.9
+            }
+          },
+          {
+            "golpe": "sb_giro",
+            "preparo": 0.12,
+            "ativo": 0.18,
+            "recuperacao": 0.3,
+            "dano": 16,
+            "alcance": 2.2,
+            "arco": 6.28,
+            "girar": true,
+            "vfx": {
+              "inclinacao": 0,
+              "sentido": 1,
+              "arco": 6.2,
+              "altura": 1.1
+            }
+          },
+          {
+            "golpe": "sb_esmagar",
+            "preparo": 0.24,
+            "ativo": 0.12,
+            "recuperacao": 0.4,
+            "dano": 25,
+            "alcance": 2.2,
+            "arco": 1.4,
+            "empurrao": 6,
+            "passo": 5,
+            "tremor": true,
+            "vfx": {
+              "inclinacao": -1.45,
+              "sentido": 1,
+              "arco": 2.0,
+              "altura": 1.4
+            }
+          }
+        ],
+        "conjunto": {
+          "slots": [
+            "lua_crescente",
+            "tornado_laminas",
+            "parte_montanha",
+            null
+          ],
+          "defesa": "dorso_sabre",
+          "esquiva": "saque_relampago"
+        }
+      },
+      "lanca": {
+        "nome": "Lança do Dragão Serpente",
+        "icone": "arma_lanca",
+        "descricao": "Estocadas de longo alcance, varreduras baixas e giros da haste.",
+        "combo": [
+          {
+            "golpe": "ln_estocada",
+            "preparo": 0.09,
+            "ativo": 0.09,
+            "recuperacao": 0.2,
+            "dano": 9,
+            "alcance": 2.9,
+            "arco": 0.7,
+            "passo": 3,
+            "vfx": {
+              "inclinacao": 0,
+              "sentido": 1,
+              "arco": 0.3,
+              "altura": 1.15
+            }
+          },
+          {
+            "golpe": "ln_alta",
+            "preparo": 0.09,
+            "ativo": 0.09,
+            "recuperacao": 0.22,
+            "dano": 10,
+            "alcance": 2.9,
+            "arco": 0.7,
+            "passo": 3,
+            "vfx": {
+              "inclinacao": 0,
+              "sentido": 1,
+              "arco": 0.3,
+              "altura": 1.45
+            }
+          },
+          {
+            "golpe": "ln_varredura",
+            "preparo": 0.14,
+            "ativo": 0.14,
+            "recuperacao": 0.28,
+            "dano": 13,
+            "alcance": 2.8,
+            "arco": 3.2,
+            "vfx": {
+              "inclinacao": 0.1,
+              "sentido": -1,
+              "arco": 3.2,
+              "altura": 0.5
+            }
+          },
+          {
+            "golpe": "ln_giro",
+            "preparo": 0.12,
+            "ativo": 0.18,
+            "recuperacao": 0.3,
+            "dano": 14,
+            "alcance": 2.6,
+            "arco": 6.28,
+            "girar": true,
+            "vfx": {
+              "inclinacao": 0,
+              "sentido": 1,
+              "arco": 6.2,
+              "altura": 1.3
+            }
+          },
+          {
+            "golpe": "ln_investida",
+            "preparo": 0.18,
+            "ativo": 0.14,
+            "recuperacao": 0.4,
+            "dano": 22,
+            "alcance": 3.4,
+            "arco": 0.8,
+            "empurrao": 7,
+            "passo": 7,
+            "vfx": {
+              "inclinacao": 0,
+              "sentido": 1,
+              "arco": 0.3,
+              "altura": 1.2
+            }
+          }
+        ],
+        "conjunto": {
+          "slots": [
+            "chuva_estocadas",
+            "varredura_dragao",
+            "lanca_cometa",
+            null
+          ],
+          "defesa": "roda_haste",
+          "esquiva": "investida_serpente"
+        }
+      }
+    },
+    "selo": {
+      "nome": "Selos Místicos",
+      "icone": "ui_selo",
+      "descricao": "Mãos em selo: disparos de Ki, Passo do Vazio, técnicas místicas e elementais.",
+      "combo": [
+        {
+          "golpe": "selo_d",
+          "preparo": 0.1,
+          "ativo": 0.06,
+          "recuperacao": 0.2,
+          "dano": 0,
+          "alcance": 0,
+          "arco": 0,
+          "projetil": {
+            "dano": 8,
+            "velocidade": 22,
+            "alcance": 13,
+            "raio": 0.45,
+            "cor": "#7fe8ff",
+            "forma": "esfera_pequena"
+          },
+          "custoQi": 1
+        },
+        {
+          "golpe": "selo_e",
+          "preparo": 0.1,
+          "ativo": 0.06,
+          "recuperacao": 0.2,
+          "dano": 0,
+          "alcance": 0,
+          "arco": 0,
+          "projetil": {
+            "dano": 8,
+            "velocidade": 22,
+            "alcance": 13,
+            "raio": 0.45,
+            "cor": "#7fe8ff",
+            "forma": "esfera_pequena"
+          },
+          "custoQi": 1
+        },
+        {
+          "golpe": "selo_duplo",
+          "preparo": 0.16,
+          "ativo": 0.08,
+          "recuperacao": 0.34,
+          "dano": 0,
+          "alcance": 0,
+          "arco": 0,
+          "projetil": {
+            "dano": 15,
+            "velocidade": 20,
+            "alcance": 14,
+            "raio": 0.7,
+            "cor": "#bff6ff",
+            "forma": "esfera"
+          },
+          "custoQi": 2
+        }
+      ],
+      "conjunto": {
+        "slots": [
+          "esfera_ki",
+          "lanca_trovao",
+          "selo_chama",
+          "passo_vazio"
+        ],
+        "defesa": "escudo_terra",
+        "esquiva": "piscar_vazio"
+      }
     }
   }
 }

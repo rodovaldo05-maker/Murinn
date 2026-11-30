@@ -8,7 +8,8 @@ import recipes from '../data/recipes.json';
 import { RECEITAS, cancelar, concluir, iniciar } from '../inventory/Crafting.js';
 import { CAPACITY, ITEMS, addItem } from '../inventory/Inventory.js';
 import { gainProgress } from '../cultivation/Cultivation.js';
-import { botoesDaPostura } from './Loadout.js';
+import { botoesDaPostura, classeArma, comboAtual, conjuntoAtual, estiloDoConjunto } from './Loadout.js';
+import { fistStylePose, poseAparoPunho, poseGuardaArma, poseInvestida, poseRajada, poseSeloDisparo, poseSeloGuarda, poseSeloTecnica, poseTecnica } from '../animation/StylePoses.js';
 import { NexusRig, SKINS } from '../render/NexusRig.js';
 import { poseMontado, poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseColherErvas, poseMartelar, poseMachadar, poseMexer, attackPulse, blendPose, ease, fistPose, poseKick, poseClimb, poseMantle, poseSwim, poseTread, poseJumpStart, poseLand, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseUppercut, poseAir, poseCast, poseDash, poseDead, poseDefend, poseHurt, poseIdle, poseMeditate, poseRun, poseStrike } from '../animation/Poses.js';
 import skills from '../data/skills.json';
@@ -17,9 +18,6 @@ import { equipmentBonus } from '../inventory/Inventory.js';
 import { bonusTreino } from './TrainingPaths.js';
 import { clamp } from '../core/Rng.js';
 
-const COMBO_ARMA = skills.ataqueBasico.combo;
-const COMBO_MAOS = skills.ataqueDesarmado.combo;
-const COMBO_NADA = skills.ataqueBasicoSemArma.combo;
 const WALK = 4.2;
 const SPRINT = 7.2;
 const JUMP = 8.2;
@@ -95,7 +93,7 @@ export class Player extends Actor {
     this.weaponInHand = undefined; // reaplica mão/costas no corpo novo
   }
 
-  /** Postura atual: 'arma' (segurando a arma equipada), 'punhos' ou 'nada'. */
+  /** Postura atual: 'arma' (segurando a arma equipada), 'punhos', 'selo' ou 'nada'. */
   get postura() {
     const p = this.game.state.postura;
     return p === 'arma' && !this.game.state.inventario.equipado.arma ? 'nada' : p;
@@ -105,9 +103,19 @@ export class Player extends Actor {
     return this.postura === 'arma';
   }
 
+  /** Classe da arma em punho (espada, sabre, lança). */
+  get classeArma() {
+    return classeArma(this.game.state.inventario.equipado.arma);
+  }
+
+  /** Estado com a postura efetiva (para Loadout). */
+  get loadoutState() {
+    return { ...this.game.state, postura: this.postura };
+  }
+
   /** Botões ao redor do ataque para a postura atual. */
   get botoes() {
-    return botoesDaPostura({ ...this.game.state, postura: this.postura });
+    return botoesDaPostura(this.loadoutState);
   }
 
   /** Troca de postura com a animação de sacar/guardar a arma. */
@@ -124,8 +132,8 @@ export class Player extends Actor {
       this.setState('sacar');
       this.game.audio.play('golpe');
     }
-    const nomes = { arma: 'Arma em punho', punhos: 'Postura de punhos', nada: 'Mãos livres' };
-    this.game.toast(nomes[p]);
+    const c = conjuntoAtual({ ...this.game.state, postura: p });
+    this.game.toast(c ? estiloDoConjunto(c).nome : 'Mãos livres');
   }
 
   /** Botão de guardar/sacar: alterna entre a arma e as mãos livres. */
@@ -320,10 +328,24 @@ export class Player extends Actor {
         const d = this.lunge;
         vx = d.x * d.speed;
         vz = d.z * d.speed;
-        this.game.combat.meleeSweep(this, d.attackId, { dano: d.dano, alcance: 1.7, arco: 2.6, fonte: d.id });
-        if (Math.random() < 0.6) this.game.vfx.burst(this.center, 0xffe45a, 2, 1.5, { size: 0.12, life: 0.3, grav: 0 });
+        if (d.dano > 0) this.game.combat.meleeSweep(this, d.attackId, { dano: d.dano, alcance: d.s?.estilo === 'lanca' ? 2.6 : 1.7, arco: 2.6, fonte: d.id, knock: d.s?.empurrao ?? 2.5 });
+        const corRastro = d.s?.elemento === 'fisico' ? 0xf4efe4 : parseInt((d.s?.cor ?? '#ffe45a').slice(1), 16);
+        if (Math.random() < 0.6) this.game.vfx.burst(this.center, corRastro, 2, 1.5, { size: 0.1, life: 0.25, grav: 0 });
         if (this.stateT >= d.duracao) {
           this.game.combat.hits.release(d.attackId);
+          // Investida com impacto final (Corte Parte-Montanha): golpe em área onde aterrissa.
+          const imp = d.s?.impacto;
+          if (imp) {
+            const g = this.game;
+            const c = { x: this.pos.x + Math.sin(this.yaw) * imp.distancia, y: this.pos.y, z: this.pos.z + Math.cos(this.yaw) * imp.distancia };
+            const id = g.combat.hits.newAttack();
+            g.combat.areaHit(this, id, c, imp.raio, imp.dano, { fonte: d.id, knock: 6, estado: d.s.estado, cor: 0xffe1a8 });
+            g.combat.hits.release(id);
+            g.vfx.ring(c, imp.raio, 0xffe1a8, 0.4, { grow: true });
+            g.vfx.burst({ x: c.x, y: c.y + 0.1, z: c.z }, 0xc9b28a, 18, 5, { size: 0.18, life: 0.6, up: 1.5 });
+            g.cameraRig.shake = 0.3;
+            g.audio.play('impacto');
+          }
           this.setState('livre');
         }
         break;
@@ -445,10 +467,19 @@ export class Player extends Actor {
       this.attack.queued = true;
       return;
     }
-    const COMBO = this.armed ? COMBO_ARMA : this.postura === 'punhos' ? COMBO_MAOS : COMBO_NADA;
+    const COMBO = comboAtual(this.loadoutState);
     // Continua o combo se ainda está atacando (toque na recuperação) ou logo depois de terminar.
     const continuando = this.state === 'ataque' || this.comboWindow > 0;
-    const idx = continuando ? (this.comboIdx + 1) % COMBO.length : 0;
+    const idx = continuando && this.comboLen === COMBO.length ? (this.comboIdx + 1) % COMBO.length : 0;
+    this.comboLen = COMBO.length;
+    // Disparos de Ki gastam um pouco de Qi; sem Qi, o selo não dispara.
+    if (COMBO[idx].custoQi) {
+      if (this.qi < COMBO[idx].custoQi) {
+        this.game.toast('Qi insuficiente');
+        return;
+      }
+      this.qi -= COMBO[idx].custoQi;
+    }
     this.comboWindow = 0;
     this.comboIdx = idx;
     const lock = this.game.cameraRig.lockTarget ?? this.game.autoTarget(4);
@@ -461,22 +492,43 @@ export class Player extends Actor {
   strikeEffects(d) {
     const g = this.game;
     const v = d.vfx;
+    if (d.projetil) {
+      // Selo: a palma dispara uma esfera de Ki.
+      const pr = d.projetil;
+      const fwd = { x: Math.sin(this.yaw), z: Math.cos(this.yaw) };
+      const lado = d.golpe === 'selo_e' ? -1 : d.golpe === 'selo_d' ? 1 : 0;
+      const origin = { x: this.pos.x + fwd.x * 0.7 + fwd.z * 0.18 * lado, y: this.pos.y + 1.25, z: this.pos.z + fwd.z * 0.7 - fwd.x * 0.18 * lado };
+      g.combat.spawnProjectile(this, origin, fwd, { ...pr, fonte: `golpe_${d.golpe}` }, parseInt(pr.cor.slice(1), 16), pr.forma);
+      g.vfx.burst(origin, parseInt(pr.cor.slice(1), 16), 6, 2, { size: 0.08, life: 0.25, grav: 0 });
+      g.audio.play('tecnica');
+      return;
+    }
+    if (d.tremor) {
+      g.vfx.ring(this.pos, d.alcance, 0xc9b28a, 0.35, { grow: true });
+      g.vfx.burst({ x: this.pos.x, y: this.pos.y + 0.1, z: this.pos.z }, 0xc9b28a, 10, 3, { size: 0.15, life: 0.45, up: 1 });
+      g.cameraRig.shake = 0.15;
+    }
     if (this.armed) {
       g.vfx.slashArc({ x: this.pos.x, y: this.pos.y + (v?.altura ?? 1.15), z: this.pos.z }, this.yaw, {
         raio: d.alcance + this.stats.alcance, arco: v?.arco ?? 2.2, inclinacao: v?.inclinacao ?? 0, sentido: v?.sentido ?? 1, cor: 0xe8f6ff,
       });
-      const passo = d.golpe === 'estocada' ? 5 : d.golpe === 'descendente' ? 4 : 3;
+      const passo = d.passo ?? (d.golpe === 'estocada' ? 5 : d.golpe === 'descendente' ? 4 : 3);
       this.push.x += Math.sin(this.yaw) * passo;
       this.push.z += Math.cos(this.yaw) * passo;
     } else {
-      const chute = d.golpe.startsWith('chute');
-      const altura = d.golpe === 'chute_baixo' ? 0.55 : d.golpe === 'chute_alto' ? 1.45 : d.golpe === 'gancho' ? 1.3 : 1.25;
-      const inclinacao = d.golpe === 'gancho' ? 1.2 : d.golpe === 'chute_alto' ? 0.15 : 0;
-      g.vfx.slashArc({ x: this.pos.x, y: this.pos.y + altura, z: this.pos.z }, this.yaw, {
-        raio: d.alcance, arco: chute ? 1.6 : 0.7, inclinacao, sentido: d.golpe === 'chute_alto' ? -1 : 1, cor: chute ? 0x9dff8a : 0xffd27a, largura: 0.25, duracao: 0.18,
-      });
-      this.push.x += Math.sin(this.yaw) * 2.5;
-      this.push.z += Math.cos(this.yaw) * 2.5;
+      // Golpes físicos: rastro branco curto no membro (sem cor de Qi).
+      const chute = d.golpe.startsWith('chute') || d.golpe === 'rasteira';
+      const ALT = { chute_baixo: 0.55, rasteira: 0.25, chute_alto: 1.45, chute_giratorio: 1.2, chute_frontal: 0.95, gancho: 1.3, joelhada: 0.9, pisao: 0.2, cotovelada_desc: 1.3 };
+      const altura = ALT[d.golpe] ?? 1.25;
+      const inclinacao = d.golpe === 'gancho' ? 1.2 : d.golpe === 'chute_alto' ? 0.15 : d.golpe === 'cotovelada_desc' ? -1.3 : 0;
+      if (d.golpe !== 'pisao' && d.golpe !== 'projecao') {
+        g.vfx.slashArc({ x: this.pos.x, y: this.pos.y + altura, z: this.pos.z }, this.yaw, {
+          raio: d.alcance, arco: d.arco > 6 ? 6.1 : chute ? 1.6 : 0.7, inclinacao, sentido: d.golpe === 'chute_alto' ? -1 : 1, cor: 0xf4efe4, largura: 0.22, duracao: 0.16,
+        });
+      }
+      const passo = d.passo ?? 2.5;
+      this.push.x += Math.sin(this.yaw) * passo;
+      this.push.z += Math.cos(this.yaw) * passo;
     }
     g.audio.play('golpe');
   }
@@ -491,11 +543,15 @@ export class Player extends Actor {
       a.attackId = this.game.combat.hits.newAttack();
       this.strikeEffects(d);
     }
-    if (a.phase === 'ativo') {
+    // Golpes giratórios (sabre, lança): o corpo dá uma volta durante o preparo e o impacto.
+    if (d.girar && a.phase !== 'recuperacao') this.yaw += (dt * Math.PI * 2) / (d.preparo + d.ativo);
+    if (a.phase === 'ativo' && !d.projetil) {
       this.game.combat.meleeSweep(this, a.attackId, {
         dano: d.dano, alcance: d.alcance + (this.armed ? this.stats.alcance : 0), arco: d.arco, fonte: `golpe_${d.golpe}`,
-        knock: d.empurrao ?? (d.lancar ? 4 : 2.5),
+        knock: d.empurrao ?? (d.lancar ? 4 : 2.5), estado: d.estado, arremesso: d.arremesso,
       });
+    }
+    if (a.phase === 'ativo') {
       if (a.t >= d.ativo) {
         a.phase = 'recuperacao';
         a.t = 0;
@@ -593,13 +649,15 @@ export class Player extends Actor {
     this.qi -= s.custoQi;
     this.cooldowns[id] = s.recarga;
     if (s.tipo === 'aparo') {
+      this.parryAnim = s.anim ?? 'aparo';
       this.parryT = s.janela;
       this.parryTech = id;
       this.setState('aparo');
       this.game.vfx.burst(this.center, 0xbfe6ff, 10, 2, { size: 0.1, life: 0.3, grav: 0 });
       this.game.audio.play('bloqueio');
     } else if (s.tipo === 'escudo') {
-      this.applyShield(s.duracao, s.reducao, 0xd8a24a);
+      this.shieldAnim = s.anim ?? null;
+      this.applyShield(s.duracao, s.reducao, parseInt((s.cor ?? '#d8a24a').slice(1), 16));
       this.defenseUsedThisPress = true;
       this.setState('bronze');
       this.game.toast(s.nome);
@@ -664,10 +722,12 @@ export class Player extends Actor {
         dx = Math.sin(this.yaw);
         dz = Math.cos(this.yaw);
       }
-      this.lunge = { x: dx, z: dz, speed: s.distancia / s.duracao, duracao: s.duracao, dano: s.dano, id: skillId, attackId: this.game.combat.hits.newAttack() };
+      this.lunge = { x: dx, z: dz, speed: s.distancia / s.duracao, duracao: s.duracao, dano: s.dano, id: skillId, s, attackId: this.game.combat.hits.newAttack() };
       this.invuln = s.duracao + 0.05;
       this.setState('investida');
-      this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.1, z: this.pos.z }, this.yaw, 0xffe45a, 0.6, 2.5, 0);
+      const cor = parseInt((s.cor ?? '#ffe45a').slice(1), 16);
+      if (s.elemento === 'fisico') this.game.vfx.burst({ x: this.pos.x, y: this.pos.y + 0.15, z: this.pos.z }, 0xc9b28a, 10, 3, { size: 0.15, life: 0.4 });
+      else this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.1, z: this.pos.z }, this.yaw, cor, 0.6, 2.5, 0);
       this.game.audio.play('tecnica');
       return;
     }
@@ -687,6 +747,8 @@ export class Player extends Actor {
     const d = c.data;
     // Giro: o corpo dá uma volta completa até liberar o golpe circular.
     if (d.giro && this.stateT <= d.preparo + 0.12) this.yaw += (dt * Math.PI * 2) / (d.preparo + 0.12);
+    // Tornado de Lâminas: o corpo gira sem parar enquanto os golpes saem.
+    if (d.circular) this.yaw += dt * Math.PI * 2 / Math.max(0.2, d.intervalo * 1.6);
     if (!c.released && this.stateT >= d.preparo) {
       c.released = true;
       if (d.tipo !== 'rajada') this.game.combat.releaseSkill(this, c.id);
@@ -698,9 +760,11 @@ export class Player extends Actor {
       while (c.golpes < Math.min(due, d.golpes)) {
         c.golpes++;
         const id = this.game.combat.hits.newAttack();
-        this.game.combat.meleeSweep(this, id, { dano: d.dano * (c.golpes === d.golpes ? 2 : 1), alcance: d.alcance, arco: 1.8, fonte: c.id });
+        this.game.combat.meleeSweep(this, id, { dano: d.dano * (c.golpes === d.golpes ? 2 : 1), alcance: d.alcance, arco: d.circular ? 6.3 : 1.8, fonte: c.id });
         this.game.combat.hits.release(id);
-        this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.2, z: this.pos.z }, this.yaw + (c.golpes % 2 ? 0.25 : -0.25), 0xffd27a, 0.5, d.alcance, 0);
+        const cor = parseInt((d.cor ?? '#ffd27a').slice(1), 16);
+        if (d.circular) this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.1, z: this.pos.z }, this.yaw, cor, Math.PI * 2 - 0.1, d.alcance, 0);
+        else this.game.vfx.slash({ x: this.pos.x, y: this.pos.y + 1.2, z: this.pos.z }, this.yaw + (c.golpes % 2 ? 0.25 : -0.25), cor, d.anim === 'rajada_punhos' ? 0.5 : 0.25, d.alcance, 0);
         this.game.audio.play('impacto');
       }
     }
@@ -956,7 +1020,7 @@ export class Player extends Actor {
         speed = 24;
         break;
       case 'investida':
-        pose = poseEstocadaRelampago(clamp(this.stateT / (this.lunge?.duracao || 0.24), 0, 1));
+        pose = poseInvestida(this.lunge?.s?.anim, clamp(this.stateT / (this.lunge?.duracao || 0.24), 0, 1));
         speed = 32;
         break;
       case 'usandoItem':
@@ -964,11 +1028,13 @@ export class Player extends Actor {
         speed = 22;
         break;
       case 'aparo':
-        pose = poseAparo(clamp(this.stateT / 0.5, 0, 1));
+        pose = this.parryAnim === 'aparo_punho' ? poseAparoPunho(clamp(this.stateT / 0.5, 0, 1)) : poseAparo(clamp(this.stateT / 0.5, 0, 1));
         speed = 30;
         break;
       case 'bronze':
-        pose = posePeleBronze(clamp(this.stateT / 0.55, 0, 1));
+        pose = this.shieldAnim === 'selo' ? poseSeloTecnica('cura', clamp(this.stateT / 0.3, 0, 1), clamp((this.stateT - 0.3) / 0.25, 0, 1))
+          : this.shieldAnim === 'roda_haste' ? poseRajada('tornado', 0, (this.stateT * 4) % 1)
+            : posePeleBronze(clamp(this.stateT / 0.55, 0, 1));
         speed = 24;
         break;
       case 'renascendo':
@@ -981,10 +1047,17 @@ export class Player extends Actor {
         const r = clamp((this.stateT - prep) / (this.cast?.data.recuperacao || 0.3), 0, 1);
         const d = this.cast?.data;
         if (d?.tipo === 'rajada') {
-          // Punhos do Dragão: socos alternados no ritmo dos golpes.
+          // Rajadas: socos alternados, estocadas de espada/lança ou giros de sabre no ritmo dos golpes.
           const local = ((this.stateT - prep) % d.intervalo) / d.intervalo;
-          pose = posePunch((this.cast.golpes ?? 0) % 2 === 1, Math.sin(clamp(local, 0, 1) * Math.PI), (this.cast.golpes ?? 0) >= d.golpes);
+          pose = poseRajada(d.anim, this.cast.golpes ?? 0, this.stateT < prep ? 0 : local);
           speed = 36;
+          break;
+        }
+        const total = clamp(this.stateT / (prep + (d?.recuperacao || 0.3)), 0, 1);
+        const especial = d?.anim ? poseTecnica(d.anim, d.tipo, k, r, total) : null;
+        if (especial) {
+          pose = especial;
+          speed = 28;
           break;
         }
         if (d?.giro) {
@@ -1006,11 +1079,17 @@ export class Player extends Actor {
       case 'ataque': {
         const dur = p.phase === 'preparo' ? p.data.preparo : p.phase === 'ativo' ? p.data.ativo : p.data.recuperacao;
         if (this.armed) pose = poseStrike(p.data.golpe, p.phase, clamp(p.t / dur, 0, 1));
-        else {
+        else if (p.data.projetil) {
+          // Selo: a palma avança e volta (pulso centrado no disparo).
+          const total = p.phase === 'preparo' ? p.t : p.phase === 'ativo' ? p.data.preparo + p.t : p.data.preparo + p.data.ativo + p.t;
+          const e = attackPulse(total, p.data.preparo, (p.data.preparo + p.data.ativo) * 1.8);
+          pose = poseSeloDisparo(p.data.golpe === 'selo_e' ? 'e' : 'd', e, p.data.golpe === 'selo_duplo');
+        } else {
           // Tempo total do golpe e pulso centrado no início da fase ativa (attackPulse do monge).
           const total = p.phase === 'preparo' ? p.t : p.phase === 'ativo' ? p.data.preparo + p.t : p.data.preparo + p.data.ativo + p.t;
           const e = attackPulse(total, p.data.preparo + p.data.ativo * 0.5, (p.data.preparo + p.data.ativo) * 1.6);
-          pose = fistPose(p.data.golpe, e, total / (p.data.preparo + p.data.ativo + p.data.recuperacao));
+          const k = total / (p.data.preparo + p.data.ativo + p.data.recuperacao);
+          pose = fistStylePose(p.data.golpe, e, k) ?? fistPose(p.data.golpe, e, k);
         }
         speed = p.phase === 'ativo' ? 38 : 24;
         break;
@@ -1024,7 +1103,10 @@ export class Player extends Actor {
           pose = poseRun(this.runPhase, clamp((v - 1) / 6.2, 0, 1), this.armed);
         } else {
           const nearFight = this.game.nearestEnemyDistance() < 10;
-          pose = this.armed ? poseIdle(this.animT, true) : nearFight ? poseMonkGuard() : poseIdle(this.animT, false);
+          const postura = this.postura;
+          pose = postura === 'selo' ? poseSeloGuarda(this.animT)
+            : this.armed ? (this.classeArma === 'espada' ? poseIdle(this.animT, true) : poseGuardaArma(this.classeArma, this.animT))
+              : nearFight || postura === 'punhos' ? poseMonkGuard() : poseIdle(this.animT, false);
           speed = 10;
         }
         if (this.landT > 0 && this.ch.grounded) {

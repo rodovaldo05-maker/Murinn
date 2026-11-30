@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.11.0 — Escolas de combate: punhos, armas e selo de mão
+
+### Alterado
+- **Punhos só com golpes físicos.** Magia, fogo e Qi saíram da postura de punhos. Três estilos de luta, escolhidos na aba Técnicas, mudam o combo do ataque e as técnicas:
+  - **Punho do Tigre Negro** — jab → direto → cotovelada → gancho → ombrada. Técnicas: Cem Punhos do Tigre, Ombrada do Tigre, Garra Rasgante; defesa Guarda de Antebraço; esquiva Passo do Tigre.
+  - **Perna da Garça** — chute baixo → chute frontal → chute alto → rasteira → chute giratório. Técnicas: Chute Tornado, Rasteira da Lua Crescente, Joelhada Voadora, Chute do Machado; esquiva Salto da Garça.
+  - **Garra do Urso** — empurrão → joelhada → cotovelada descendente → pisão → agarrão e projeção. Técnicas: Agarrão e Projeção, Pisão Sísmico, Cabeçada de Ferro, Ombrada; defesa Corpo de Bronze; esquiva Investida do Touro.
+- **Cada arma tem estilo, combo e técnicas próprios** (pela classe da arma equipada):
+  - **Espada** (Nuvem Fluida) — cortes em todas as direções e estocada; Corte de Qi, Giro da Lâmina, **Mil Estocadas**, **Corte que Parte o Céu** (meia-lua vertical de Qi), Espelho da Lâmina, Estocada Relâmpago.
+  - **Sabre** (Vento Norte) — diagonal pesado → revés baixo → giro → golpe esmagador; Lua Crescente (três meias-luas), Tornado de Lâminas, Corte Parte-Montanha (salto e impacto), Saque Relâmpago, Bloqueio do Dorso.
+  - **Lança** (Dragão Serpente) — estocada → estocada alta → varredura baixa → giro da haste → investida; Chuva de Estocadas, Varredura do Dragão, Lança Cometa, Investida da Serpente, Roda da Haste. Guarda de duas mãos na haste.
+
+### Adicionado
+- **Selo de Mão** na barra de itens: as mãos formam o selo e o ataque dispara esferas de Ki (mão direita, esquerda, disparo duplo). Técnicas místicas e elementais ficam aqui: Esfera de Ki Concentrado (explode), Lança do Trovão, Selo da Chama, Lâminas de Vento, Lanças de Gelo, Vórtice Sombrio, Lótus Restauradora, **Passo do Vazio**, Selo da Muralha de Terra (defesa) e Passo Encurtado (esquiva).
+- Mais de 40 poses novas: golpes de punho, sabre e lança, selos, investidas com salto, agarrão e arremesso.
+- **Atordoamento:** rasteira, pisão, agarrão, cabeçada e golpes pesados deixam bandidos cambaleando por cerca de 1 s.
+- Aba Técnicas com abas Punhos · Espada · Sabre · Lança · Selo, seletor de estilo de luta e o combo de cada estilo.
+- Saves antigos: os conjuntos de técnicas passam para os estilos novos e o Selo de Mão entra na barra.
+
+
 ## 0.10.0 — Caminhos de treino: Físico, Corporal e Alma
 
 ### Adicionado

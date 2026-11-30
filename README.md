@@ -1,11 +1,11 @@
 # MURIM
 
 RPG de cultivo Murim em voxel 3D: terceira pessoa, combate em tempo real, HTML/JavaScript empacotado para Android.
-Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.10.0**, com um personagem jogável numa arena.
+Especificação: *Murim — Projeto Mestre V2.0*. Esta é a **versão de teste 0.11.0**, com um personagem jogável numa arena.
 
 ## Instalar no celular
 
-1. Baixe `builds/murim-0.10.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
+1. Baixe `builds/murim-0.11.0-teste.apk` no aparelho (as versões anteriores continuam em `builds/`).
 2. Abra o arquivo e permita "instalar apps de fontes desconhecidas" quando o Android pedir.
 3. O jogo abre em paisagem e em tela cheia. Funciona offline.
 

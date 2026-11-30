@@ -17,7 +17,7 @@ export class Combat {
     return g.player.alive ? [g.player] : [];
   }
 
-  meleeSweep(attacker, attackId, { dano, alcance, arco, fonte, knock = 2.5 }) {
+  meleeSweep(attacker, attackId, { dano, alcance, arco, fonte, knock = 2.5, estado = null, arremesso = 0 }) {
     for (const t of this.targetsOf(attacker)) {
       const dx = t.pos.x - attacker.pos.x;
       const dz = t.pos.z - attacker.pos.z;
@@ -26,8 +26,40 @@ export class Combat {
       let ang = Math.atan2(dx, dz) - attacker.yaw;
       ang = Math.atan2(Math.sin(ang), Math.cos(ang));
       if (Math.abs(ang) > arco / 2 && dist > 0.4) continue;
-      if (this.hits.tryHit(attackId, t.id)) this.applyHit(attacker, t, dano, { fonte, knock });
+      if (!this.hits.tryHit(attackId, t.id)) continue;
+      // Arremesso: o alvo voa por cima do atacante e cai atrás dele.
+      const from = arremesso ? { x: attacker.pos.x + Math.sin(attacker.yaw) * 3, z: attacker.pos.z + Math.cos(attacker.yaw) * 3 } : null;
+      this.applyHit(attacker, t, dano, { fonte, knock: arremesso || knock, estado, from });
     }
+  }
+
+  /** Agarrão: prende o alvo mais próximo à frente e o projeta (atordoado) para trás do atacante. */
+  grab(attacker, s, id) {
+    let alvo = null;
+    let melhor = Infinity;
+    for (const t of this.targetsOf(attacker)) {
+      const dx = t.pos.x - attacker.pos.x;
+      const dz = t.pos.z - attacker.pos.z;
+      const dist = Math.hypot(dx, dz) - t.radius;
+      let ang = Math.atan2(dx, dz) - attacker.yaw;
+      ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+      if (dist <= s.alcance && Math.abs(ang) < 1.1 && dist < melhor) {
+        alvo = t;
+        melhor = dist;
+      }
+    }
+    if (!alvo) {
+      this.game.vfx.damageNumber(attacker.center, 'Errou', 'info');
+      return false;
+    }
+    const attackId = this.hits.newAttack();
+    this.hits.tryHit(attackId, alvo.id);
+    const from = { x: attacker.pos.x + Math.sin(attacker.yaw) * 3, z: attacker.pos.z + Math.cos(attacker.yaw) * 3 };
+    this.applyHit(attacker, alvo, s.dano, { fonte: id, knock: s.arremesso, estado: s.estado, from });
+    this.hits.release(attackId);
+    this.game.vfx.burst({ x: alvo.pos.x, y: 0.2, z: alvo.pos.z }, 0xc9b28a, 14, 3, { size: 0.16, life: 0.5 });
+    this.game.cameraRig.shake = 0.15;
+    return true;
   }
 
   areaHit(attacker, attackId, center, radius, dano, opts = {}) {
@@ -95,12 +127,15 @@ export class Combat {
 
     switch (s.tipo) {
       case 'projetil':
-        this.spawnProjectile(caster, origin, fwd, s, cor, 'crescente');
+        this.spawnProjectile(caster, origin, fwd, { ...s, fonte: id }, cor, s.forma ?? 'crescente');
+        break;
+      case 'agarrao':
+        this.grab(caster, s, id);
         break;
       case 'leque':
         for (let i = 0; i < s.quantidade; i++) {
           const a = caster.yaw + (i - (s.quantidade - 1) / 2) * s.abertura;
-          this.spawnProjectile(caster, origin, { x: Math.sin(a), z: Math.cos(a) }, s, cor, 'lanca');
+          this.spawnProjectile(caster, origin, { x: Math.sin(a), z: Math.cos(a) }, { ...s, fonte: id }, cor, s.forma ?? 'lanca');
         }
         break;
       case 'area_frontal': {
@@ -108,19 +143,34 @@ export class Combat {
         const attackId = this.hits.newAttack();
         this.areaHit(caster, attackId, c, s.raio, s.dano, { fonte: id, estado: s.estado, knock: 6, cor });
         this.hits.release(attackId);
-        g.vfx.ring(c, s.raio, cor, 0.5, { fill: true });
-        for (let k = 0; k < 4; k++) g.vfx.burst({ x: c.x, y: 0.6 + k * 0.3, z: c.z }, k % 2 ? 0xffd24a : cor, 16, 6, { size: 0.22, life: 0.7, up: 2, grav: -2 });
-        g.cameraRig.shake = 0.18;
+        if (s.fisico) {
+          // Golpe físico: só impacto e poeira, sem luz de Qi.
+          g.vfx.burst({ x: c.x, y: caster.pos.y + 1.0, z: c.z }, 0xffffff, 12, 4, { size: 0.1, life: 0.3 });
+          g.vfx.burst({ x: c.x, y: caster.pos.y + 0.15, z: c.z }, 0xc9b28a, 10, 2.5, { size: 0.16, life: 0.5, up: 0.5 });
+          g.cameraRig.shake = 0.12;
+          g.audio.play('impacto');
+        } else {
+          g.vfx.ring(c, s.raio, cor, 0.5, { fill: true });
+          for (let k = 0; k < 4; k++) g.vfx.burst({ x: c.x, y: 0.6 + k * 0.3, z: c.z }, k % 2 ? 0xffd24a : cor, 16, 6, { size: 0.22, life: 0.7, up: 2, grav: -2 });
+          g.cameraRig.shake = 0.18;
+        }
         break;
       }
       case 'area_circular': {
         // Giro da Lâmina / Chute Tornado: golpe em volta do corpo.
         const attackId = this.hits.newAttack();
-        this.areaHit(caster, attackId, caster.pos, s.raio, s.dano, { fonte: id, knock: 5, cor });
+        this.areaHit(caster, attackId, caster.pos, s.raio, s.dano, { fonte: id, knock: 5, cor, estado: s.estado });
         this.hits.release(attackId);
-        g.vfx.slash({ x: caster.pos.x, y: caster.pos.y + (s.chute ? 0.7 : 1.1), z: caster.pos.z }, caster.yaw, cor, Math.PI * 2 - 0.1, s.raio, 0);
-        g.vfx.burst(caster.center, cor, 16, 5, { size: 0.12, life: 0.4, up: 0.4, grav: 0 });
-        g.cameraRig.shake = 0.12;
+        if (s.tremor) {
+          // Pisão: onda de choque no chão.
+          g.vfx.ring(caster.pos, s.raio, 0xc9b28a, 0.45, { grow: true });
+          for (let k = 0; k < 3; k++) g.vfx.burst({ x: caster.pos.x, y: caster.pos.y + 0.1, z: caster.pos.z }, 0xc9b28a, 14, 5, { size: 0.18, life: 0.6, up: 1.5 });
+          g.cameraRig.shake = 0.3;
+        } else {
+          g.vfx.slash({ x: caster.pos.x, y: caster.pos.y + (s.baixo ? 0.35 : s.chute ? 0.7 : 1.1), z: caster.pos.z }, caster.yaw, cor, Math.PI * 2 - 0.1, s.raio, 0);
+          g.vfx.burst(caster.center, cor, 16, 5, { size: 0.12, life: 0.4, up: 0.4, grav: 0 });
+          g.cameraRig.shake = 0.12;
+        }
         break;
       }
       case 'campo': {
@@ -170,8 +220,18 @@ export class Combat {
   spawnProjectile(owner, origin, dir, s, cor, forma) {
     let geo;
     if (forma === 'lanca') {
-      geo = new THREE.ConeGeometry(0.14, 0.9, 5);
+      geo = new THREE.ConeGeometry(0.14, s.raio > 0.55 ? 1.6 : 0.9, 5);
       geo.rotateX(Math.PI / 2);
+    } else if (forma === 'esfera' || forma === 'esfera_pequena') {
+      geo = new THREE.IcosahedronGeometry(forma === 'esfera' ? Math.min(0.45, s.raio * 0.5) : 0.18, 1);
+    } else if (forma === 'raio') {
+      geo = new THREE.CylinderGeometry(0.06, 0.06, 2.2, 5);
+      geo.rotateX(Math.PI / 2);
+    } else if (forma === 'vertical') {
+      // Corte vertical de Qi: meia-lua em pé, alta como uma pessoa.
+      geo = new THREE.TorusGeometry(1.1, 0.1, 4, 18, Math.PI);
+      geo.rotateZ(-Math.PI / 2); // arco ")" de baixo a cima, curvado para a frente
+      geo.rotateY(-Math.PI / 2);
     } else {
       geo = new THREE.TorusGeometry(0.7, 0.09, 4, 16, Math.PI);
       geo.rotateX(Math.PI / 2);
@@ -205,13 +265,21 @@ export class Combat {
         const c = t.center;
         if (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) <= p.s.raio + t.radius && Math.abs(c.y - p.pos.y) < 1.4) {
           if (this.hits.tryHit(p.attackId, t.id)) {
-            this.applyHit(p.owner, t, p.s.dano, { fonte: 'projetil', estado: p.s.estado, knock: 1.5, cor: p.cor, from: p.pos });
+            this.applyHit(p.owner, t, p.s.dano, { fonte: p.s.fonte ?? 'projetil', estado: p.s.estado, knock: 1.5, cor: p.cor, from: p.pos });
             if (!p.s.perfura) dead = true;
           }
         }
       }
       if (dead) {
         g.vfx.burst(p.pos, p.cor, 10, 3, { size: 0.12, life: 0.4 });
+        if (p.s.explosao) {
+          // Esfera de Ki: explode ao tocar, atingindo quem estiver em volta.
+          const id = this.hits.newAttack();
+          this.areaHit(p.owner, id, p.pos, p.s.explosao, Math.round(p.s.dano * 0.6), { fonte: p.s.fonte, knock: 5, cor: p.cor });
+          this.hits.release(id);
+          g.vfx.ring(p.pos, p.s.explosao, p.cor, 0.35, { fill: true });
+          g.cameraRig.shake = 0.12;
+        }
         g.renderer.scene.remove(p.mesh);
         p.geo.dispose();
         p.mat.dispose();

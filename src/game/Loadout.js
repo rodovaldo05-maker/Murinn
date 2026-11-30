@@ -1,22 +1,56 @@
-// Posturas e conjuntos de técnicas.
-// A postura ("o que o personagem segura") vem da barra de itens: arma, mãos (punhos) ou nada.
-// Cada postura de combate tem 4 técnicas ao redor do botão de ataque e, opcionalmente,
-// uma técnica de defesa e uma de esquiva que substituem os botões fixos.
+// Posturas, estilos e conjuntos de técnicas.
+// A postura ("o que o personagem segura") vem da barra de itens:
+//   arma   — a arma equipada; o estilo vem da classe da arma (espada, sabre, lança)
+//   punhos — só golpes físicos; o estilo de luta escolhido (Tigre, Garça, Urso) muda combo e técnicas
+//   selo   — mãos em selo: disparos de Ki, Passo do Vazio, técnicas místicas e elementais
+//   nada   — mãos livres (ações básicas)
+// Cada conjunto tem 4 técnicas ao redor do botão de ataque e, opcionalmente, uma técnica de
+// defesa e uma de esquiva que substituem os botões fixos.
 import skills from '../data/skills.json';
 import itemsData from '../data/items.json';
 
-export const POSTURAS = ['arma', 'punhos', 'nada'];
+export const POSTURAS = ['arma', 'punhos', 'selo', 'nada'];
 export const SLOTS_TECNICA = 4;
 export const SLOTS_BARRA = 16; // duas páginas de 8
+export const ESTILOS = skills.estilos;
+export const ESTILOS_PUNHO = Object.keys(ESTILOS.punhos);
+export const CLASSES_ARMA = Object.keys(ESTILOS.armas);
+const VERSAO_CONJUNTOS = 2;
 
-/** Estilo de técnica aceito por cada postura (técnicas "geral" valem nas duas). */
-export const ESTILO_DA_POSTURA = { arma: 'espada', punhos: 'punho' };
-export const CONJUNTO_DA_POSTURA = { arma: 'espada', punhos: 'punhos' };
+/** Classe da arma (espada, sabre, lança) de um item. */
+export function classeArma(itemId) {
+  return itemsData.itens[itemId]?.classe ?? 'espada';
+}
+
+/** Conjunto (chave em state.conjuntos) para a postura atual. */
+export function conjuntoAtual(state) {
+  if (state.postura === 'arma') return classeArma(state.inventario?.equipado?.arma);
+  if (state.postura === 'punhos') return `punho_${state.estiloPunho ?? 'tigre'}`;
+  if (state.postura === 'selo') return 'selo';
+  return null;
+}
+
+/** Definição de estilo (nome, combo, conjunto inicial) de um conjunto. */
+export function estiloDoConjunto(conjunto) {
+  if (conjunto === 'selo') return ESTILOS.selo;
+  if (conjunto?.startsWith('punho_')) return ESTILOS.punhos[conjunto.slice(6)];
+  return ESTILOS.armas[conjunto];
+}
+
+/** Todos os conjuntos iniciais. */
+export function conjuntosIniciais() {
+  const out = { selo: structuredClone(ESTILOS.selo.conjunto) };
+  for (const [id, e] of Object.entries(ESTILOS.punhos)) out[`punho_${id}`] = structuredClone(e.conjunto);
+  for (const [id, e] of Object.entries(ESTILOS.armas)) out[id] = structuredClone(e.conjunto);
+  return out;
+}
 
 export function defaultLoadoutState() {
   return {
     postura: 'arma',
-    conjuntos: JSON.parse(JSON.stringify(skills.conjuntosIniciais)),
+    estiloPunho: 'tigre',
+    conjuntos: conjuntosIniciais(),
+    conjuntosVersao: VERSAO_CONJUNTOS,
     barra: [...itemsData.barraInicial],
     pesos: false,
   };
@@ -26,18 +60,37 @@ export function defaultLoadoutState() {
 export function migrateLoadout(state) {
   const d = defaultLoadoutState();
   state.postura ??= d.postura;
-  state.conjuntos ??= d.conjuntos;
+  state.estiloPunho = ESTILOS_PUNHO.includes(state.estiloPunho) ? state.estiloPunho : 'tigre';
+  // Conjuntos antigos (espada/punhos misturando magia) são substituídos pelos estilos novos.
+  if (state.conjuntosVersao !== VERSAO_CONJUNTOS || !state.conjuntos) {
+    state.conjuntos = d.conjuntos;
+    state.conjuntosVersao = VERSAO_CONJUNTOS;
+  }
+  for (const [k, v] of Object.entries(d.conjuntos)) state.conjuntos[k] ??= v;
   state.barra = Array.isArray(state.barra) && state.barra.length === SLOTS_BARRA && state.barra.some((x) => typeof x === 'string' && x.startsWith('#'))
     ? state.barra
     : d.barra;
+  // O Selo de Mão entra na barra de saves antigos (no primeiro espaço vazio, ou no lugar do último item).
+  if (!state.barra.includes('#selo')) {
+    const livre = state.barra.indexOf(null);
+    state.barra[livre >= 0 ? livre : 2] = '#selo';
+  }
   state.pesos ??= false;
   return state;
 }
 
-export function compativel(tecnicaId, postura) {
+/** A técnica pode ser usada neste conjunto? */
+export function compativel(tecnicaId, conjunto) {
   const t = skills.tecnicas[tecnicaId];
-  if (!t) return false;
-  return t.estilo === 'geral' || t.estilo === ESTILO_DA_POSTURA[postura];
+  if (!t || !conjunto) return false;
+  if (conjunto.startsWith('punho_')) return t.estilo === 'punho' && (!t.estilos || t.estilos.includes(conjunto.slice(6)));
+  return t.estilo === conjunto;
+}
+
+/** Combo do ataque básico na postura atual. */
+export function comboAtual(state) {
+  const c = conjuntoAtual(state);
+  return c ? estiloDoConjunto(c).combo : skills.ataqueBasicoSemArma.combo;
 }
 
 /**
@@ -45,18 +98,16 @@ export function compativel(tecnicaId, postura) {
  * básicas (sem técnicas) e a defesa/esquiva comuns.
  */
 export function botoesDaPostura(state) {
-  const postura = state.postura;
-  if (postura === 'nada') {
-    return { slots: skills.acoesBasicas.map((a) => ({ acao: a })), defesa: null, esquiva: null };
-  }
-  const c = state.conjuntos[CONJUNTO_DA_POSTURA[postura]] ?? { slots: [] };
+  const conjunto = conjuntoAtual(state);
+  if (!conjunto) return { slots: skills.acoesBasicas.map((a) => ({ acao: a })), defesa: null, esquiva: null };
+  const c = state.conjuntos[conjunto] ?? { slots: [] };
   const slots = [];
   for (let i = 0; i < SLOTS_TECNICA; i++) {
     const id = c.slots?.[i];
-    slots.push(id && compativel(id, postura) ? { tecnica: id } : null);
+    slots.push(id && compativel(id, conjunto) ? { tecnica: id } : null);
   }
-  const defesa = c.defesa && compativel(c.defesa, postura) ? c.defesa : null;
-  const esquiva = c.esquiva && compativel(c.esquiva, postura) ? c.esquiva : null;
+  const defesa = c.defesa && compativel(c.defesa, conjunto) ? c.defesa : null;
+  const esquiva = c.esquiva && compativel(c.esquiva, conjunto) ? c.esquiva : null;
   return { slots, defesa, esquiva };
 }
 
@@ -66,8 +117,7 @@ export function botoesDaPostura(state) {
  */
 export function equiparTecnica(state, conjunto, tecnicaId, slot) {
   const t = skills.tecnicas[tecnicaId];
-  const postura = conjunto === 'espada' ? 'arma' : 'punhos';
-  if (!t || !compativel(tecnicaId, postura)) return { ok: false, motivo: 'incompativel' };
+  if (!t || !compativel(tecnicaId, conjunto)) return { ok: false, motivo: 'incompativel' };
   const c = state.conjuntos[conjunto];
   if (t.categoria === 'defesa') {
     c.defesa = c.defesa === tecnicaId ? null : tecnicaId;

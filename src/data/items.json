@@ -16,7 +16,8 @@
       "icone": "arma_espada_reta",
       "bonus": {
         "ataque": 8
-      }
+      },
+      "classe": "espada"
     },
     "arma_sabre": {
       "nome": "Sabre do Vento Norte",
@@ -26,7 +27,8 @@
       "bonus": {
         "ataque": 11,
         "agilidade": -1
-      }
+      },
+      "classe": "sabre"
     },
     "arma_lanca": {
       "nome": "Lança de Borla Vermelha",
@@ -36,7 +38,8 @@
       "bonus": {
         "ataque": 9,
         "alcance": 0.6
-      }
+      },
+      "classe": "lanca"
     },
     "armadura_elmo": {
       "nome": "Elmo Laqueado",
@@ -240,7 +243,8 @@
       "bonus": {
         "ataque": 18,
         "qiMax": 20
-      }
+      },
+      "classe": "sabre"
     }
   },
   "inventarioInicial": [
@@ -341,6 +345,7 @@
   "barraInicial": [
     "#maos",
     "#arma",
+    "#selo",
     "consumivel_pilula_cura",
     "consumivel_pilula_qi",
     "talisma_fogo",
@@ -351,7 +356,6 @@
     "consumivel_antidoto",
     "item_pesos_treino",
     "consumivel_pilula_ruptura",
-    null,
     null,
     null,
     null

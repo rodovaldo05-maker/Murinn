@@ -112,6 +112,11 @@ export class Enemy extends Actor {
         if (this.stateT >= this.def.recuperacao * (this.enraged ? 0.7 : 1)) this.setState('perseguir');
         break;
       case 'atingido':
+        // Atordoado (rasteira, pisão, agarrão): fica cambaleando até o efeito passar.
+        if (this.statuses.has('atordoamento')) {
+          if (Math.random() < 0.15) this.game.vfx.burst({ x: this.pos.x, y: this.pos.y + 2.1 * this.scale, z: this.pos.z }, 0xffe45a, 1, 1.2, { size: 0.09, life: 0.4, grav: 0 });
+          break;
+        }
         if (this.stateT >= 0.35) this.setState('perseguir');
         break;
       default:
@@ -166,7 +171,7 @@ export class Enemy extends Actor {
     if (posturaQuebrada) this.poise = 30;
     // O chefe só cambaleia com a postura quebrada; bandidos resistem apenas durante o preparo.
     const resiste = this.def.chefe ? !posturaQuebrada : this.state === 'preparar' && !posturaQuebrada;
-    if (!resiste) this.setState('atingido');
+    if (!resiste || (this.statuses.has('atordoamento') && !this.def.chefe)) this.setState('atingido');
   }
 
   renderSync(alpha, dt) {

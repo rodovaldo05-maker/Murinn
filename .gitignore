@@ -5,3 +5,7 @@ android/app/build/
 android/build/
 android/.gradle/
 !builds/*.apk
+
+# Capturas geradas por tests/e2e/jogar.mjs
+/0[0-9]_*.png
+/menu_*.png

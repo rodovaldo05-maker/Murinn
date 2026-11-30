@@ -6,6 +6,7 @@ import { poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGi
 import { VoidStep } from '../game/VoidStep.js';
 import * as Save from '../persistence/SaveManager.js';
 import skillsData from '../data/skills.json';
+import { fistStylePose, poseSeloDisparo, poseSeloGuarda, poseTecnica, poseInvestida } from '../animation/StylePoses.js';
 
 const canvas = document.getElementById('cena');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -125,6 +126,45 @@ function comboPose(combo, t, armado) {
     c -= d;
   }
   return poseIdle(t, armado);
+}
+
+const EST = skillsData.estilos;
+/** Combo de um estilo em loop (punhos, sabre, lança, selo). */
+function comboEstilo(combo, t, tipo) {
+  const total = combo.reduce((n, g) => n + g.preparo + g.ativo + g.recuperacao, 0) + 0.4;
+  let c = t % total;
+  for (const g of combo) {
+    const d = g.preparo + g.ativo + g.recuperacao;
+    if (c < d) {
+      const e = attackPulse(c, g.preparo + g.ativo * 0.5, (g.preparo + g.ativo) * 1.6);
+      if (tipo === 'punho') return fistStylePose(g.golpe, e, c / d) ?? fistPose(g.golpe, e, c / d);
+      if (tipo === 'selo') return poseSeloDisparo(g.golpe === 'selo_e' ? 'e' : 'd', e, g.golpe === 'selo_duplo');
+      if (c < g.preparo) return poseStrike(g.golpe, 'preparo', c / g.preparo);
+      if (c < g.preparo + g.ativo) return poseStrike(g.golpe, 'ativo', (c - g.preparo) / g.ativo);
+      return poseStrike(g.golpe, 'recuperacao', (c - g.preparo - g.ativo) / g.recuperacao);
+    }
+    c -= d;
+  }
+  return tipo === 'selo' ? poseSeloGuarda(t) : poseMonkGuard();
+}
+function tecnicaLoop(id, t) {
+  const s = skillsData.tecnicas[id];
+  const dur = s.tipo === 'investida' ? s.duracao + 0.4 : s.preparo + s.recuperacao + 0.4;
+  const c = t % dur;
+  if (s.tipo === 'investida') return poseInvestida(s.anim, Math.min(1, c / s.duracao));
+  const k = Math.min(1, c / Math.max(0.01, s.preparo));
+  const r = Math.min(1, Math.max(0, (c - s.preparo) / s.recuperacao));
+  return poseTecnica(s.anim, s.tipo, k, r, Math.min(1, c / (s.preparo + s.recuperacao))) ?? poseMonkGuard();
+}
+for (const [id, e] of Object.entries(EST.punhos)) POSES[`combo_${id}`] = { nome: `Combo ${e.nome}`, desarmada: true, f: (t) => comboEstilo(e.combo, t, 'punho') };
+POSES.combo_sabre = { nome: 'Combo do Sabre', arma: 'arma_sabre', f: (t) => comboEstilo(EST.armas.sabre.combo, t, 'arma') };
+POSES.combo_lanca = { nome: 'Combo da Lança', arma: 'arma_lanca', f: (t) => comboEstilo(EST.armas.lanca.combo, t, 'arma') };
+POSES.combo_selo = { nome: 'Disparos de Ki (selo)', desarmada: true, f: (t) => comboEstilo(EST.selo.combo, t, 'selo') };
+for (const id of ['garra_tigre', 'ombrada_tigre', 'rasteira_lua', 'joelhada_voadora', 'chute_machado', 'agarrao_urso', 'pisao_sismico', 'cabecada', 'esfera_ki', 'selo_chama']) {
+  POSES[`t_${id}`] = { nome: skillsData.tecnicas[id].nome, desarmada: true, f: (t) => tecnicaLoop(id, t) };
+}
+for (const [id, arma] of [['parte_montanha', 'arma_sabre'], ['varredura_dragao', 'arma_lanca'], ['lanca_cometa', 'arma_lanca'], ['investida_serpente', 'arma_lanca'], ['corte_ceu', 'arma_espada_reta']]) {
+  POSES[`t_${id}`] = { nome: skillsData.tecnicas[id].nome, arma, f: (t) => tecnicaLoop(id, t) };
 }
 
 const VISTAS = { frente: ['Frente', 0], lado: ['Lado', Math.PI / 2], costas: ['Costas', Math.PI], tres: ['3/4', Math.PI / 4] };
@@ -281,7 +321,7 @@ function frame() {
     // Golpes do monge são desarmados: guarda a arma enquanto essas poses estão ativas.
     const P = POSES[st.pose];
     const desarmadas = ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio', 'comboPunhos', 'flexao', 'agachamento', 'cavalo', 'tempera', 'banho', 'contemplacao', 'chuteTornado', 'peleBronze', 'comer', 'colher', 'minerar', 'lenha', 'forjar', 'alquimia', 'levantar', 'aceno', 'falar'];
-    const want = st.traje === 'base' || st.traje === 'monge' || desarmadas.includes(st.pose) || P.prop?.R ? null : b.weaponKind;
+    const want = st.traje === 'base' || st.traje === 'monge' || desarmadas.includes(st.pose) || P.desarmada || P.prop?.R ? null : P.arma ?? b.weaponKind;
     b.setProp('R', P.prop?.R ?? null);
     b.setProp('L', P.prop?.L ?? null);
     if (b.shownWeapon !== want) {

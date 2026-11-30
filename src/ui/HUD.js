@@ -425,7 +425,7 @@ export class HUD {
       }
       const qtd = info?.qtd;
       btn.querySelector('.qtd').textContent = qtd !== undefined ? qtd : '';
-      btn.classList.toggle('segurando', (id === '#arma' && postura === 'arma') || (id === '#maos' && postura === 'punhos') || (id === 'item_pesos_treino' && g.state.pesos));
+      btn.classList.toggle('segurando', (id === '#arma' && postura === 'arma') || (id === '#maos' && postura === 'punhos') || (id === '#selo' && postura === 'selo') || (id === 'item_pesos_treino' && g.state.pesos));
       btn.classList.toggle('esgotado', qtd === 0);
       const cd = info?.item ? p.itemCooldowns[id] ?? 0 : 0;
       btn.querySelector('.recarga').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.72) ${(cd / (info.item.recarga || 1)) * 360}deg, transparent 0)` : 'none';
@@ -439,7 +439,7 @@ export class HUD {
     const p = g.player;
     const b = p.botoes;
     const postura = p.postura;
-    const atkIcon = postura === 'arma' ? 'ui_atacar' : postura === 'punhos' ? 'tecnica_soco' : 'ui_interagir';
+    const atkIcon = postura === 'arma' ? 'ui_atacar' : postura === 'punhos' ? g.hotbarInfo('#maos').icone : postura === 'selo' ? 'atributo_qi' : 'ui_interagir';
     this.setBtnIcon(this.attackBtn, atkIcon);
     const show = (btn, tecnicaId, fallbackIcon, fallbackLabel) => {
       const s = tecnicaId ? skills.tecnicas[tecnicaId] : null;

@@ -260,11 +260,22 @@ const STRIKES = {
 /** Golpe de espada: preparo (antecipação), ativo (impacto com leve excesso) e recuperação. */
 export function poseStrike(golpe, phase, p) {
   const K = STRIKES[golpe] ?? STRIKES.horizontal;
-  if (phase === 'preparo') return blendPose(GUARD, K.wind, ease.inOut(p));
+  const G = K.guard ?? GUARD; // cada arma tem a sua guarda (sabre, lança)
+  if (phase === 'preparo') return blendPose(G, K.wind, ease.inOut(p));
   if (phase === 'ativo') return blendPose(K.wind, K.hit, ease.back(p));
   // Recuperação: 35% acompanhando o golpe, depois volta à guarda.
   if (p < 0.35) return blendPose(K.hit, K.follow, ease.out(p / 0.35));
-  return blendPose(K.follow, GUARD, ease.inOut((p - 0.35) / 0.65));
+  return blendPose(K.follow, G, ease.inOut((p - 0.35) / 0.65));
+}
+
+/** Registra golpes de outras armas (sabre, lança) no mesmo formato de quatro chaves. */
+export function registerStrikes(extra) {
+  Object.assign(STRIKES, extra);
+}
+
+/** Chaves de um golpe registrado (para técnicas que reaproveitam o impacto). */
+export function strikeKeys(golpe) {
+  return STRIKES[golpe] ?? STRIKES.horizontal;
 }
 
 export { GUARD as poseGuard };

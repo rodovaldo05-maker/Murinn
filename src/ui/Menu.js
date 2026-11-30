@@ -4,7 +4,15 @@ import skills from '../data/skills.json';
 import { ITEMS, SLOTS } from '../inventory/Inventory.js';
 import { progressNeeded, realmName, REALMS, STAGES } from '../cultivation/Cultivation.js';
 import { QUESTS } from '../game/Quests.js';
-import { compativel, equiparTecnica, removerTecnica } from '../game/Loadout.js';
+import { CLASSES_ARMA, ESTILOS, ESTILOS_PUNHO, compativel, conjuntoAtual, equiparTecnica, estiloDoConjunto, removerTecnica } from '../game/Loadout.js';
+
+const NOME_GOLPE = {
+  jab: 'jab', direto: 'direto', cotovelada: 'cotovelada', gancho: 'gancho', ombrada: 'ombrada', chute_baixo: 'chute baixo', chute_frontal: 'chute frontal',
+  chute_alto: 'chute alto', rasteira: 'rasteira', chute_giratorio: 'chute giratório', empurrao: 'empurrão', joelhada: 'joelhada', cotovelada_desc: 'cotovelada descendente',
+  pisao: 'pisão', projecao: 'agarrão e projeção', horizontal: 'corte horizontal', reverso: 'revés', ascendente: 'corte ascendente', descendente: 'corte descendente',
+  estocada: 'estocada', sb_diagonal: 'diagonal pesado', sb_baixo: 'revés baixo', sb_giro: 'giro', sb_esmagar: 'golpe esmagador', ln_estocada: 'estocada',
+  ln_alta: 'estocada alta', ln_varredura: 'varredura baixa', ln_giro: 'giro da haste', ln_investida: 'investida', selo_d: 'disparo de Ki', selo_e: 'disparo de Ki', selo_duplo: 'disparo duplo',
+};
 import { ESTACOES, RECEITAS, podeFabricar } from '../inventory/Crafting.js';
 import { countItem } from '../inventory/Inventory.js';
 import recipesData from '../data/recipes.json';
@@ -295,17 +303,47 @@ export class Menu {
   // ---------------------------------------------------------------- Técnicas
   render_tecnicas() {
     const g = this.game;
-    this.conjunto ??= 'espada';
+    // Abre no conjunto da postura atual.
+    this.conjunto ??= conjuntoAtual({ ...g.state, postura: g.player.postura }) ?? `punho_${g.state.estiloPunho}`;
     this.skillSlot ??= 0;
-    const conj = g.state.conjuntos[this.conjunto];
-    const postura = this.conjunto === 'espada' ? 'arma' : 'punhos';
+    const conjunto = this.conjunto;
+    const conj = g.state.conjuntos[conjunto];
+    const estilo = estiloDoConjunto(conjunto);
+    const escola = conjunto.startsWith('punho_') ? 'punho' : conjunto === 'selo' ? 'selo' : 'arma';
+    const abas = [
+      ['punho', `punho_${g.state.estiloPunho}`, 'tecnica_soco', 'Punhos'],
+      ...CLASSES_ARMA.map((c) => ['arma', c, ESTILOS.armas[c].icone, ESTILOS.armas[c].nome]),
+      ['selo', 'selo', 'ui_selo', 'Selo de Mão'],
+    ];
     const wrap = this.h(`<div class="tecnicas">
-      <div class="cat-abas"><button data-c="espada" aria-label="Espada"><img src="${icon('arma_espada_reta')}" alt=""></button><button data-c="punhos" aria-label="Punhos"><img src="${icon('tecnica_soco')}" alt=""></button></div>
-      <p class="dica">${this.conjunto === 'espada' ? 'Técnicas usadas segurando a arma.' : 'Técnicas usadas na postura de punhos.'} Técnicas de defesa e de esquiva substituem os botões Defender e Esquivar.</p>
-      <div class="barra-slots"></div><div class="lista"></div></div>`);
-    for (const btn of wrap.querySelectorAll('.cat-abas button')) {
-      btn.classList.toggle('ativa', btn.dataset.c === this.conjunto);
-      btn.onclick = () => { this.conjunto = btn.dataset.c; this.skillSlot = 0; this.refresh(); };
+      <div class="cat-abas"></div>
+      <div class="estilo-info"><img src="${icon(estilo.icone)}" alt=""><div><b>${estilo.nome}</b><small>${estilo.descricao}</small><small class="combo">Combo: ${estilo.combo.map((c) => NOME_GOLPE[c.golpe] ?? c.golpe).join(' → ')}</small></div></div>
+      <div class="estilos-punho"></div>
+      <div class="barra-slots"></div><div class="lista"></div>
+      <p class="dica">${escola === 'punho' ? 'Punhos: só golpes físicos. O estilo escolhido muda o combo do ataque e as técnicas.' : escola === 'selo' ? 'Selo de Mão (barra de itens): disparos de Ki, Passo do Vazio e técnicas místicas e elementais.' : 'Cada arma tem o seu estilo: equipe espada, sabre ou lança na aba Equipamento.'} Técnicas de defesa e de esquiva substituem os botões Defender e Esquivar.</p></div>`);
+    const nav = wrap.querySelector('.cat-abas');
+    for (const [, c, ic, nome] of abas) {
+      const btn = this.h(`<button aria-label="${nome}" title="${nome}"><img src="${icon(ic)}" alt=""></button>`);
+      btn.classList.toggle('ativa', c === conjunto || (c.startsWith('punho_') && escola === 'punho'));
+      btn.onclick = () => { this.conjunto = c; this.skillSlot = 0; this.refresh(); };
+      nav.appendChild(btn);
+    }
+    if (escola === 'punho') {
+      const box = wrap.querySelector('.estilos-punho');
+      for (const id of ESTILOS_PUNHO) {
+        const e = ESTILOS.punhos[id];
+        const ativo = g.state.estiloPunho === id;
+        const b = this.h(`<button class="${ativo ? 'ativa' : ''} ${conjunto === `punho_${id}` ? 'vendo' : ''}"><img src="${icon(e.icone)}" alt=""><span>${e.nome}</span><em>${ativo ? 'em uso' : 'usar'}</em></button>`);
+        b.onclick = () => {
+          g.state.estiloPunho = id;
+          this.conjunto = `punho_${id}`;
+          this.skillSlot = 0;
+          g.toast(`Estilo de luta: ${e.nome}`);
+          g.persist();
+          this.refresh();
+        };
+        box.appendChild(b);
+      }
     }
     const slots = wrap.querySelector('.barra-slots');
     const slotBtn = (label, id, key) => {
@@ -313,7 +351,7 @@ export class Menu {
       const b = this.h(`<button class="slot ${this.skillSlot === key ? 'selecionada' : ''}"><img src="${icon(t ? t.icone : key === 'defesa' ? 'ui_defender' : key === 'esquiva' ? 'treino_corrida' : 'ui_inventario')}" alt="" style="${t ? '' : 'opacity:.3'}"><span>${label}</span></button>`);
       b.title = t ? `${t.nome} (toque de novo para retirar)` : 'Vazio';
       b.onclick = () => {
-        if (this.skillSlot === key && id) removerTecnica(g.state, this.conjunto, key);
+        if (this.skillSlot === key && id) removerTecnica(g.state, conjunto, key);
         this.skillSlot = key;
         this.refresh();
       };
@@ -324,15 +362,16 @@ export class Menu {
     slotBtn('Esq', conj.esquiva, 'esquiva');
     const lista = wrap.querySelector('.lista');
     const categorias = { ataque: 'Ataque', defesa: 'Defesa (substitui Defender)', esquiva: 'Esquiva (substitui Esquivar)', mobilidade: 'Mobilidade', suporte: 'Suporte' };
+    const ELEM = { fisico: 'físico', neutro: 'Qi', fogo: 'fogo', gelo: 'gelo', raio: 'raio', vento: 'vento', terra: 'terra', trevas: 'trevas', luz: 'luz', espaco: 'espaço' };
     for (const [id, t] of Object.entries(skills.tecnicas)) {
-      if (!compativel(id, postura)) continue;
+      if (!compativel(id, conjunto)) continue;
       const extra = t.dano ? `Dano ${t.dano}${t.golpes ? ` ×${t.golpes}` : ''}` : t.danoPorPulso ? `${t.danoPorPulso}/pulso` : t.cura ? `Cura ${t.cura}` : t.tipo === 'voo' ? 'saltos pelo vazio' : t.tipo === 'escudo' ? `-${Math.round(t.reducao * 100)}% dano por ${t.duracao}s` : '';
       const onde = conj.slots.indexOf(id) >= 0 ? `Slot ${conj.slots.indexOf(id) + 1}` : conj.defesa === id ? 'Defender' : conj.esquiva === id ? 'Esquivar' : '';
-      const row = this.h(`<button class="tecnica"><img src="${icon(t.icone)}" alt=""><div><b>${t.nome}</b><small>${categorias[t.categoria] ?? ''} · ${t.estilo === 'geral' ? 'qualquer postura' : t.estilo} · Qi ${t.custoQi} · recarga ${t.recarga}s${extra ? ` · ${extra}` : ''}</small></div><span>${onde}</span></button>`);
+      const row = this.h(`<button class="tecnica"><img src="${icon(t.icone)}" alt=""><div><b>${t.nome}</b><small>${categorias[t.categoria] ?? ''} · ${ELEM[t.elemento] ?? t.elemento} · Qi ${t.custoQi} · recarga ${t.recarga}s${extra ? ` · ${extra}` : ''}</small></div><span>${onde}</span></button>`);
       row.onclick = () => {
         const slot = typeof this.skillSlot === 'number' ? this.skillSlot : 0;
-        const r = equiparTecnica(g.state, this.conjunto, id, slot);
-        if (!r.ok) g.toast('Técnica incompatível com esta postura');
+        const r = equiparTecnica(g.state, conjunto, id, slot);
+        if (!r.ok) g.toast('Técnica incompatível com este estilo');
         g.persist();
         this.refresh();
       };

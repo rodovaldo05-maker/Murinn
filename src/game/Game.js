@@ -26,7 +26,7 @@ import {
 import { ITEMS, addItem, countItem, createInventory, equip, removeItem, unequip } from '../inventory/Inventory.js';
 import * as Save from '../persistence/SaveManager.js';
 import skills from '../data/skills.json';
-import { defaultLoadoutState, migrateLoadout } from './Loadout.js';
+import { ESTILOS, defaultLoadoutState, migrateLoadout } from './Loadout.js';
 
 const STEP = 1 / 60;
 const MAX_SUBSTEPS = 4;
@@ -590,7 +590,8 @@ export class Game {
   /** Informação de exibição de um slot da barra de itens. */
   hotbarInfo(id) {
     if (!id) return null;
-    if (id === '#maos') return { nome: 'Punhos', icone: 'tecnica_soco' };
+    if (id === '#maos') return { nome: `Punhos · ${ESTILOS.punhos[this.state.estiloPunho ?? 'tigre'].nome}`, icone: ESTILOS.punhos[this.state.estiloPunho ?? 'tigre'].icone };
+    if (id === '#selo') return { nome: 'Selo de Mão (técnicas místicas)', icone: 'ui_selo' };
     if (id === '#arma') {
       const arma = this.state.inventario.equipado.arma;
       return arma ? { nome: ITEMS[arma].nome, icone: ITEMS[arma].icone } : { nome: 'Sem arma', icone: 'ui_atacar' };
@@ -608,9 +609,9 @@ export class Game {
     const id = this.state.barra[index];
     if (!id) return false;
     const p = this.player;
-    if (id === '#arma' || id === '#maos') {
+    if (id === '#arma' || id === '#maos' || id === '#selo') {
       if (soConsumiveis) return false;
-      const alvo = id === '#arma' ? 'arma' : 'punhos';
+      const alvo = { '#arma': 'arma', '#maos': 'punhos', '#selo': 'selo' }[id];
       p.setPostura(p.postura === alvo ? 'nada' : alvo);
       return true;
     }
