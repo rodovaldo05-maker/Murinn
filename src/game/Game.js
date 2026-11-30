@@ -19,6 +19,7 @@ import { Beast } from './Beast.js';
 import recipes from '../data/recipes.json';
 import { comprar, vender } from '../inventory/Crafting.js';
 import { QUESTS, advance, claim, createQuestState } from './Quests.js';
+import { CAMINHOS, addXp, createTrainingState, migrateTraining, tituloNivel } from './TrainingPaths.js';
 import {
   attemptBreakthrough, breakthroughChance, createCultivationState, decayRepetitions, gainProgress, realmName,
 } from '../cultivation/Cultivation.js';
@@ -113,12 +114,14 @@ export class Game {
         config: { ...config, ...saved.config },
         afinidades: saved.afinidades ?? {},
         missoes: { ...createQuestState(), ...saved.missoes },
+        treino: migrateTraining(saved.treino),
       });
     }
     return {
       cultivo: createCultivationState(),
       inventario: createInventory(),
       missoes: createQuestState(),
+      treino: createTrainingState(),
       ...defaultLoadoutState(),
       afinidades: {},
       config,
@@ -307,6 +310,7 @@ export class Game {
     this.ui.setTarget(target);
     if (target instanceof Dummy) {
       gainProgress(c, 'treino_boneco', 1.6 * this.trainBoost, { desafio: 0.6 }, this.time);
+      this.gainTraining('corporal', 2);
       this.questEvent('boneco');
     } else {
       gainProgress(c, `combate_${fonte}`, 3 * this.trainBoost, { desafio: target.def.desafio }, this.time);
@@ -390,8 +394,28 @@ export class Game {
 
   onReflexSuccess() {
     gainProgress(this.state.cultivo, 'treino_reflexos', 2.2 * this.trainBoost, { desafio: 1.2 }, this.time);
+    this.gainTraining('alma', 9);
     this.questEvent('reflexos');
     this.checkStageChange();
+  }
+
+  /** Experiência de um caminho de treino (Físico, Corporal, Alma); avisa e aplica os bônus ao subir. */
+  gainTraining(caminho, xp) {
+    const subiu = addXp(this.state.treino, caminho, xp * this.trainBoost);
+    if (!subiu.length) return;
+    const nivel = subiu[subiu.length - 1];
+    const c = CAMINHOS[caminho];
+    const p = this.player;
+    const antes = { hp: p.hpMax, qi: p.stats.qiMax };
+    p.recalcStats();
+    p.hp = Math.min(p.hpMax, p.hp + Math.max(0, p.hpMax - antes.hp));
+    p.qi = Math.min(p.stats.qiMax, p.qi + Math.max(0, p.stats.qiMax - antes.qi));
+    this.toast(`${c.nome}: nível ${nivel} — ${tituloNivel(caminho, nivel)}`);
+    this.questEvent(`nivel_${caminho}`, subiu.length);
+    const cor = parseInt(c.cor.slice(1), 16);
+    this.vfx.ring(this.player.pos, 2, cor, 1, { grow: true });
+    for (let i = 0; i < 4; i++) this.vfx.rise(this.player.pos, cor, 1, 6);
+    this.audio.play('item');
   }
 
   onMeditate(dt) {

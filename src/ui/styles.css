@@ -326,12 +326,32 @@ img { pointer-events: none; }
 .hud-coluna-direita .btn-quadrado { width: 46px; height: 46px; }
 
 /* ---- Seletor de treino ---- */
-.escolha-treino { position: absolute; right: 250px; bottom: 300px; display: none; flex-direction: column; gap: 6px; padding: 10px; background: var(--painel); border: 2px solid var(--ouro); border-radius: 6px; pointer-events: auto; z-index: 15; max-width: 260px; }
-.escolha-treino.aberto { display: flex; }
-.escolha-treino b { color: var(--ouro-claro); letter-spacing: 2px; }
-.btn-treino { display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 48px; background: #120f16; border: 1px solid var(--ouro-escuro); border-radius: 4px; text-align: left; }
-.btn-treino img { width: 36px; height: 36px; }
-.escolha-treino small { font-size: 11px; opacity: .75; }
+.escolha-treino { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); display: none; width: 560px; max-height: 470px; overflow-y: auto; padding: 10px 12px; background: var(--painel); border: 2px solid var(--ouro); border-radius: 6px; pointer-events: auto; z-index: 15; touch-action: pan-y; }
+.escolha-treino.aberto { display: block; }
+.fechar-treino { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; background: #120f16; border: 1px solid var(--ouro-escuro); border-radius: 4px; color: var(--ouro-claro); z-index: 1; }
+.caminhos-treino { display: flex; flex-direction: column; gap: 8px; }
+.caminhos-abas { display: flex; gap: 6px; padding-right: 40px; }
+.caminhos-abas button { flex: 1; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 8px; background: #120f16; border: 1px solid var(--ouro-escuro); border-bottom: 3px solid transparent; border-radius: 4px; color: inherit; font-size: 13px; }
+.caminhos-abas button img { width: 30px; height: 30px; }
+.caminhos-abas button em { margin-left: auto; font-style: normal; font-size: 11px; opacity: .8; }
+.caminhos-abas button.ativa { border-color: var(--cor); border-bottom-color: var(--cor); background: #1d1822; color: var(--cor); }
+.caminho-cabecalho { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-left: 3px solid var(--cor); background: rgba(0,0,0,.25); }
+.caminho-cabecalho .titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.caminho-cabecalho .titulo b { color: var(--cor); letter-spacing: 1px; }
+.caminho-cabecalho .titulo span { font-size: 13px; }
+.caminho-cabecalho .trilho { height: 8px; background: #0b090d; border: 1px solid var(--ouro-escuro); border-radius: 4px; overflow: hidden; }
+.caminho-cabecalho .trilho i { display: block; height: 100%; background: var(--cor); }
+.caminho-cabecalho .xp, .caminho-cabecalho p { font-size: 11px; opacity: .8; margin: 0; }
+.caminho-cabecalho .bonus { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.caminho-cabecalho .bonus small { opacity: .6; }
+.exercicios { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.btn-treino, .exercicios .externo { display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: 52px; background: #120f16; border: 1px solid var(--ouro-escuro); border-radius: 4px; text-align: left; color: inherit; }
+.btn-treino img, .exercicios .externo img { width: 34px; height: 34px; flex: none; }
+.btn-treino span, .exercicios .externo span { display: flex; flex-direction: column; gap: 1px; }
+.btn-treino small, .exercicios .externo small { font-size: 11px; opacity: .75; }
+.btn-treino.bloqueado { opacity: .6; }
+.btn-treino .motivo { color: #ff9a7a; opacity: 1; }
+.exercicios .externo { border-style: dashed; opacity: .85; }
 
 /* ---- Interação e tarefas ---- */
 .aviso-interacao { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; min-height: 52px; background: var(--painel); border: 2px solid var(--ouro); border-radius: 26px; font-size: 15px; color: var(--ouro-claro); box-shadow: 0 0 14px rgba(212,162,58,.4); touch-action: none; }

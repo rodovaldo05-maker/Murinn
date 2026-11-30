@@ -48,6 +48,8 @@ export class Combat {
       return;
     }
     const bloqueio = target.isBlocking?.(attacker) ?? false;
+    // Treino da Alma aumenta o dano das técnicas do jogador.
+    if (attacker.danoTecnica && !fonte.startsWith('golpe')) potencia *= 1 + attacker.danoTecnica;
     let dano = computeDamage(potencia, attacker.ataque, target.defesa, { defendendo: bloqueio });
     if (target.shieldT > 0) dano = Math.max(1, Math.round(dano * (1 - target.shieldRed)));
     if (bloqueio) {

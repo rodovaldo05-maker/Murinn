@@ -9,12 +9,15 @@ import { ESTACOES, RECEITAS, podeFabricar } from '../inventory/Crafting.js';
 import { countItem } from '../inventory/Inventory.js';
 import recipesData from '../data/recipes.json';
 
+import { buildTrainingPanel } from './TrainingPanel.js';
+
 const icon = (id) => `icons/${id}.png`;
 
 const TABS = [
   ['bolsa', 'ui_inventario', 'Bolsa'],
   ['equipamento', 'armadura_peitoral', 'Equipamento'],
   ['cultivo', 'cultivo_meditacao', 'Cultivo'],
+  ['treinos', 'treino_flexao', 'Treinos'],
   ['meridianos', 'cultivo_meridianos', 'Meridianos'],
   ['elementos', 'elemento_espaco', 'Elementos'],
   ['tecnicas', 'item_manual_marcial', 'Técnicas'],
@@ -245,6 +248,17 @@ export class Menu {
     acoes.append(med, rup);
     infoEl.appendChild(acoes);
     this.body.appendChild(wrap);
+  }
+
+  // ---------------------------------------------------------------- Treinos
+  render_treinos() {
+    this.body.appendChild(buildTrainingPanel(this.game, {
+      aba: this.ctx?.caminho ?? 'fisico',
+      onStart: (id) => {
+        this.close();
+        this.game.player.training.start(id);
+      },
+    }));
   }
 
   // ---------------------------------------------------------------- Meridianos

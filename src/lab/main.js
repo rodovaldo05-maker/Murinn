@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import './lab.css';
 import { NexusRig, OUTFITS, PROFILES, SKINS, preloadNexus } from '../render/NexusRig.js';
-import { poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseSismico, poseColherErvas, poseMartelar, poseMachadar, poseMexer, poseAceno, poseFalar, fistPose, poseFlexao, poseAgachamento, attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut } from '../animation/Poses.js';
+import { poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRelampago, poseGiroLamina, poseLevantar, posePeleBronze, poseSacar, poseUsarItem, poseSismico, poseColherErvas, poseMartelar, poseMachadar, poseMexer, poseAceno, poseFalar, fistPose, poseFlexao, poseAgachamento, attackPulse, blendPose, ease, poseAir, poseDash, poseDead, poseHurt, poseJumpStart, poseLand, poseCast, poseDefend, poseIdle, poseKick, poseKnee, poseMeditate, poseMonkBlock, poseMonkGuard, poseMonkPalm, posePunch, poseRun, poseStrike, poseUppercut, poseCavalo, poseTempera, poseBanho, poseContemplacao, poseLotus } from '../animation/Poses.js';
 import { VoidStep } from '../game/VoidStep.js';
 import * as Save from '../persistence/SaveManager.js';
 import skillsData from '../data/skills.json';
@@ -77,6 +77,11 @@ const POSES = {
   comboPunhos: { nome: 'Combo de punhos', f: (t) => comboPose(FISTS, t, false) },
   flexao: { nome: 'Flexão', f: (t) => poseFlexao((t % 1.3) / 1.3) },
   agachamento: { nome: 'Agachamento', f: (t) => poseAgachamento((t % 1.2) / 1.2) },
+  cavalo: { nome: 'Postura do Cavalo', f: (t) => poseCavalo((t % 2.5) / 2.5, t) },
+  tempera: { nome: 'Têmpera de Ferro', f: (t) => poseTempera((t % 1.6) / 1.6) },
+  banho: { nome: 'Banho de Ervas', f: (t) => poseBanho((t % 3) / 3, t) },
+  contemplacao: { nome: 'Contemplação', f: (t) => poseContemplacao(t) },
+  lotus: { nome: 'Visualização do Lótus', f: (t) => poseLotus((t % 2.6) / 2.6, t) },
   socos: { nome: 'Socos (monge)', f: (t) => { const c = t % 1.8; const i = Math.floor(c / 0.45); const e = attackPulse(c - i * 0.45, 0.2, 0.3); return [posePunch(false, e), posePunch(true, e, true), poseUppercut(e), poseKick(false, e, true)][i]; } },
   joelhada: { nome: 'Joelhada (monge)', f: (t) => poseKnee(false, attackPulse(t % 0.8, 0.35, 0.4)) },
   palmaMonge: { nome: 'Palma (monge)', f: (t) => poseMonkPalm(Math.min(1, (t % 1.4) / 0.5)) },
@@ -275,7 +280,7 @@ function frame() {
   for (const b of bodies) {
     // Golpes do monge são desarmados: guarda a arma enquanto essas poses estão ativas.
     const P = POSES[st.pose];
-    const desarmadas = ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio', 'comboPunhos', 'flexao', 'agachamento', 'chuteTornado', 'peleBronze', 'comer', 'colher', 'minerar', 'lenha', 'forjar', 'alquimia', 'levantar', 'aceno', 'falar'];
+    const desarmadas = ['socos', 'joelhada', 'palmaMonge', 'guarda', 'bloqueio', 'comboPunhos', 'flexao', 'agachamento', 'cavalo', 'tempera', 'banho', 'contemplacao', 'chuteTornado', 'peleBronze', 'comer', 'colher', 'minerar', 'lenha', 'forjar', 'alquimia', 'levantar', 'aceno', 'falar'];
     const want = st.traje === 'base' || st.traje === 'monge' || desarmadas.includes(st.pose) || P.prop?.R ? null : b.weaponKind;
     b.setProp('R', P.prop?.R ?? null);
     b.setProp('L', P.prop?.L ?? null);

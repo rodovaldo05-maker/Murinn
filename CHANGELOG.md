@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 — Caminhos de treino: Físico, Corporal e Alma
+
+### Adicionado
+- **Divisor de treino em três caminhos**, cada um com níveis, experiência própria, bônus permanentes e exercícios específicos (`src/data/training.json`):
+  - **Treinamento Físico** (10 níveis: Iniciante → Origem; +2 ataque, +8 fôlego máx., +1 agilidade por nível): Flexão, Agachamento, Kata de Punhos, **Postura do Cavalo** (nova) e Corrida.
+  - **Treinamento Corporal** (7 níveis: Pele de Ferro → Medula Divina; +2 defesa, +15 vida máx. por nível): **Têmpera de Ferro** (golpeia o próprio corpo, custa um pouco de vida, nunca abaixo de 25%), **Banho de Ervas** (gasta 1 erva por repetição) e golpes no boneco.
+  - **Treino da Alma** (9 níveis: Consciência Desperta → Alma Imortal; +12 Qi máx., +0,4 Qi/s, +4% dano de técnicas por nível): **Contemplação** (alivia a fadiga), **Visualização do Lótus** (gasta Qi) e boneco de reflexos.
+- Animações próprias para os novos exercícios (preparo, sustentação, retorno), com partículas de cada caminho.
+- Seletor do botão Treinar com abas por caminho: nível, barra de experiência, bônus atuais e por nível, custo de cada exercício e motivo quando não dá para começar.
+- Nova aba **Treinos** no menu. Aviso, anel de luz e som ao subir de nível; a vida e o Qi máximos crescem na hora.
+- Missões: O Caminho do Esforço, Pele de Ferro e Mente Serena. Saves antigos recebem os caminhos no nível 1.
+
+
 ## 0.9.0 — Cultivo mais rápido e bestas espirituais
 
 ### Alterado

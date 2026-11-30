@@ -791,3 +791,83 @@ export function poseMontado(t, k = 0, fase = 0) {
     drop: -0.05, punhoL: 1, punhoR: 1,
   };
 }
+
+// ---------------------------------------------------------------- Caminhos de treino
+
+/** Postura do Cavalo: base larga e baixa sustentada; k 0..1 = descida, sustentação tremida, subida. */
+export function poseCavalo(k, t = 0) {
+  const desce = ease.inOut(k / 0.2) * (1 - ease.inOut((k - 0.85) / 0.15));
+  const treme = Math.sin(t * 38) * 0.012 * desce * clamp01((k - 0.4) * 3);
+  const resp = Math.sin(t * 2.2) * 0.02;
+  return {
+    spine: [-0.04, 0, 0], chest: [-0.05 + resp, 0, 0], head: [0.02, 0, 0],
+    uaL: [-0.35 * desce, 0, 0.25], faL: [-1.7 * desce, 0, 0], uaR: [-0.35 * desce, 0, -0.25], faR: [-1.7 * desce, 0, 0],
+    haL: [0, 0, 0], haR: [0, 0, 0],
+    thL: [-1.05 * desce, -0.35 * desce, 0.55 * desce + 0.04], shL: [1.45 * desce, 0, 0], ftL: [-0.35 * desce, 0, -0.3 * desce],
+    thR: [-1.05 * desce, 0.35 * desce, -0.55 * desce - 0.04], shR: [1.45 * desce, 0, 0], ftR: [-0.35 * desce, 0, 0.3 * desce],
+    drop: -0.36 * desce + treme, punhoL: 0.95, punhoR: 0.95,
+  };
+}
+
+/** Têmpera de Ferro: o punho direito golpeia o próprio peito/antebraço; k 0..1 no ciclo. */
+export function poseTempera(k) {
+  const lado = k < 0.5 ? 0 : 1; // primeira metade: peito; segunda: antebraço esquerdo
+  const local = (k % 0.5) / 0.5;
+  const arma = ease.inOut(local / 0.45);
+  const bate = ease.out((local - 0.45) / 0.12) * (1 - ease.inOut((local - 0.6) / 0.4));
+  const imp = bate * 0.08;
+  if (lado === 0) {
+    return {
+      spine: [0.05 + imp, 0, 0], chest: [-0.12 * arma + imp * 2, 0.2 * arma, 0], head: [0.1, 0, 0],
+      uaR: [-0.5 - 0.6 * arma + 0.6 * bate, 0, -0.5 * arma + 0.1], faR: [-1.9, 0, 0],
+      uaL: [0.1, 0, 0.3], faL: [-0.5, 0, 0],
+      thL: [-0.15, 0, 0.12], shL: [0.25, 0, 0], thR: [0.1, 0, -0.12], shR: [0.2, 0, 0],
+      drop: -0.06, punhoL: 0.6, punhoR: 1,
+    };
+  }
+  return {
+    spine: [0.08, 0, 0], chest: [0.05, -0.15, 0], head: [0.35, 0.2, 0],
+    uaL: [-1.0, 0.3, 0.25], faL: [-1.3, 0, 0],
+    uaR: [-0.4 - 0.8 * arma + 0.5 * bate, 0, -0.35], faR: [-1.6 + 0.4 * bate, 0, 0],
+    thL: [-0.2, 0, 0.12], shL: [0.3, 0, 0], thR: [0.1, 0, -0.12], shR: [0.25, 0, 0],
+    drop: -0.08 - imp * 0.4, punhoL: 1, punhoR: 1,
+  };
+}
+
+/** Banho de Ervas: agachado, as mãos levam a água medicinal aos ombros e ao rosto. */
+export function poseBanho(k, t = 0) {
+  const ciclo = (k * 2) % 1;
+  const sobe = Math.sin(ciclo * Math.PI);
+  const resp = Math.sin(t * 1.4) * 0.02;
+  return {
+    spine: [0.35 - 0.2 * sobe, 0, 0], chest: [0.15 - 0.15 * sobe + resp, 0, 0], neck: [0.1, 0, 0], head: [0.2 - 0.3 * sobe, 0, 0],
+    uaL: [-0.6 - 1.6 * sobe, 0, 0.25 + 0.2 * sobe], faL: [-0.7 - 1.0 * sobe, 0, 0], haL: [-0.4, 0, 0],
+    uaR: [-0.6 - 1.6 * sobe, 0, -0.25 - 0.2 * sobe], faR: [-0.7 - 1.0 * sobe, 0, 0], haR: [-0.4, 0, 0],
+    thL: [-1.65, 0, 0.35], shL: [2.35, 0, 0], ftL: [0.6, 0, 0.2], thR: [-1.65, 0, -0.35], shR: [2.35, 0, 0], ftR: [0.6, 0, -0.2],
+    drop: -0.5, punhoL: 0.2, punhoR: 0.2,
+  };
+}
+
+/** Contemplação: de pé, mãos unidas diante do peito, cabeça erguida; oscila devagar com a respiração. */
+export function poseContemplacao(t) {
+  const b = Math.sin(t * 1.1);
+  return {
+    spine: [-0.02, 0, 0], chest: [-0.06 + b * 0.03, 0, 0], neck: [-0.05, 0, 0], head: [-0.1 - b * 0.03, Math.sin(t * 0.3) * 0.08, 0],
+    uaL: [-0.75, -0.3, 0.32], faL: [-1.75, 0, 0], haL: [-0.3, 0, -0.4], uaR: [-0.75, 0.3, -0.32], faR: [-1.75, 0, 0], haR: [-0.3, 0, 0.4],
+    thL: [-0.02, 0, 0.08], shL: [0.06, 0, 0], thR: [-0.02, 0, -0.08], shR: [0.06, 0, 0],
+    drop: -0.02 + b * 0.008, punhoL: 0, punhoR: 0,
+  };
+}
+
+/** Visualização do Lótus: sentado em lótus, as mãos sobem abrindo-se como pétalas e voltam ao centro. */
+export function poseLotus(k, t = 0) {
+  const base = poseMeditate(t);
+  const abre = Math.sin(clamp01(k) * Math.PI);
+  return {
+    ...base,
+    chest: [-0.08 - 0.08 * abre, 0, 0], head: [0.05 - 0.25 * abre, 0, 0],
+    uaL: [-0.6 - 0.9 * abre, 0, 0.3 + 0.55 * abre], faL: [-1.4 + 0.7 * abre, 0.6 - 0.3 * abre, 0], haL: [0, 0, -0.5 * abre],
+    uaR: [-0.6 - 0.9 * abre, 0, -0.3 - 0.55 * abre], faR: [-1.4 + 0.7 * abre, -0.6 + 0.3 * abre, 0], haR: [0, 0, 0.5 * abre],
+    drop: base.drop + 0.04 * abre, punhoL: 0, punhoR: 0,
+  };
+}

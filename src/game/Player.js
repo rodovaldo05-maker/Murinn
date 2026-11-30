@@ -14,6 +14,7 @@ import { poseMontado, poseAparo, poseChuteTornado, poseCorteQi, poseEstocadaRela
 import skills from '../data/skills.json';
 import { derivedStats } from '../cultivation/Cultivation.js';
 import { equipmentBonus } from '../inventory/Inventory.js';
+import { bonusTreino } from './TrainingPaths.js';
 import { clamp } from '../core/Rng.js';
 
 const COMBO_ARMA = skills.ataqueBasico.combo;
@@ -59,14 +60,19 @@ export class Player extends Actor {
   recalcStats() {
     const base = derivedStats(this.game.state.cultivo);
     const bonus = equipmentBonus(this.game.state.inventario);
+    const tr = bonusTreino(this.game.state.treino);
     this.stats = {
       ...base,
-      ataque: base.ataque + bonus.ataque,
-      defesa: base.defesa + bonus.defesa,
-      qiMax: base.qiMax + bonus.qiMax,
-      agilidade: base.agilidade + bonus.agilidade,
+      ataque: base.ataque + bonus.ataque + tr.ataque,
+      defesa: base.defesa + bonus.defesa + tr.defesa,
+      qiMax: base.qiMax + bonus.qiMax + tr.qiMax,
+      agilidade: base.agilidade + bonus.agilidade + tr.agilidade,
+      vidaMax: base.vidaMax + tr.vidaMax,
+      folegoMax: base.folegoMax + tr.folegoMax,
+      regenQi: 2 + tr.regenQi,
       alcance: bonus.alcance,
     };
+    this.danoTecnica = tr.danoTecnica;
     this.hpMax = this.stats.vidaMax;
     this.hp = Math.min(this.hp, this.hpMax);
     this.qi = Math.min(this.qi ?? 0, this.stats.qiMax);
@@ -373,7 +379,7 @@ export class Player extends Actor {
     // Regeneração natural.
     this.folegoDelay = Math.max(0, this.folegoDelay - dt);
     if (this.folegoDelay === 0 && !(this.sprinting && mag > 0.5)) this.folego = Math.min(this.stats.folegoMax, this.folego + 28 * dt);
-    this.qi = Math.min(this.stats.qiMax, this.qi + 2 * dt);
+    this.qi = Math.min(this.stats.qiMax, this.qi + this.stats.regenQi * dt);
     this.speedNow = moved;
   }
 
@@ -915,7 +921,7 @@ export class Player extends Actor {
         break;
       case 'treinando':
         pose = this.training.pose();
-        speed = this.training.tipo === 'kata' ? 30 : 14;
+        speed = this.training.poseSpeed;
         break;
       case 'montado':
         pose = poseMontado(this.animT, clamp((this.speedNow ?? 0) / BESTA.galope, 0, 1), this.mounted?.fase ?? 0);
